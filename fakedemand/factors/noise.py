@@ -6,11 +6,17 @@ to avoid heteroscedasticity and make the data more realistic.
 """
 
 from fakedemand.core import Factor
+from .sales import Sales
+import numpy as np
+from operator import add
 import numpy as np
 
 
 class Noise(Factor):
     name = 'noise'
+    # Additive effect on Sales; ensure this factor is applied AFTER Sales
+    previous_plug_in_dependencies = []
+    previous_plug_in_applier = {Sales: np.add}
     
     def __init__(self, noise_level: float = 0.1, noise_type: str = 'normal'):
         """
@@ -57,3 +63,5 @@ class Noise(Factor):
         # Add noise to the final values
         self.processed_values = own_values
         return self.processed_values
+
+
