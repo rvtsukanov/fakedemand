@@ -1,0 +1,4257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Factor Constructor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a20;
+      --surface2: #24242c;
+      --border: #2e2e38;
+      --text: #e8e8ec;
+      --textMuted: #9090a0;
+      --accent: #7c6ef6;
+      --accentHover: #9b8ff8;
+      --danger: #e85d5d;
+      --success: #5dce8a;
+    }
+    body {
+      margin: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    /* Left vertical menu — sidebar style */
+    .menu {
+      width: 100px;
+      min-width: 100px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 0;
+      gap: 2px;
+      align-items: stretch;
+    }
+    .menu-item {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      text-align: left;
+      color: var(--textMuted);
+      background: transparent;
+      border: none;
+      border-left: 3px solid transparent;
+      border-radius: 0;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .menu-item:hover { color: var(--text); background: var(--surface2); }
+    .menu-item.active {
+      color: var(--accent);
+      background: rgba(124, 110, 246, 0.12);
+      border-left-color: var(--accent);
+    }
+    /* Content area: whole right side, one screen visible at a time */
+    .content-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: row;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .screen.active {
+      display: flex;
+    }
+    /* Factors screen: header (title + dates) then bank + center */
+    #screenFactors {
+      flex-direction: column;
+    }
+    .factors-header {
+      flex-shrink: 0;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .factors-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .factors-header .dates {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .factors-header input[type="date"],
+    .factors-header select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .factors-header label {
+      color: var(--textMuted);
+      font-size: 12px;
+    }
+    .factors-body {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .screen-placeholder {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--textMuted);
+      font-size: 14px;
+    }
+    .bank {
+      width: 170px;
+      flex: 0 0 auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .bank-title {
+      padding: 12px 14px;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--textMuted);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .bank-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bank-item {
+      padding: 10px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: grab;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .bank-item:hover {
+      background: #2a2a34;
+      border-color: var(--accent);
+    }
+    .bank-item:active { cursor: grabbing; }
+    .bank-item.dragging { opacity: 0.5; }
+    /* Hier screen: full width of content area, tree can scroll horizontally when deep */
+    #screenHier {
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 16px 20px;
+      width: 100%;
+      min-width: 0;
+      align-items: stretch;
+    }
+    /* Factors constructors area (right side of bank) */
+    .factors-constructors {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .factors-constructors-header {
+      flex-shrink: 0;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(90deg, rgba(124,110,246,0.08), transparent);
+    }
+    .factors-constructors-header-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .factors-constructors-header-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .factors-constructors-header-subtitle {
+      font-size: 12px;
+      color: var(--textMuted);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .factors-constructors-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .factor-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .factor-card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      /* фиксированная высота по содержимому, без ресайза при добавлении новых карточек */
+      flex: 0 0 auto;
+    }
+    .factor-card.collapsed .factor-card-body {
+      display: none;
+    }
+    .factor-card-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: radial-gradient(circle at top left, rgba(124,110,246,0.15), transparent 55%);
+    }
+    .factor-card-header-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .factor-name-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      padding: 4px 8px;
+      background: rgba(0,0,0,0.15);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .factor-name-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(124,110,246,0.4);
+      background: rgba(0,0,0,0.35);
+    }
+    .factor-desc-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.04);
+      padding: 4px 8px;
+      background: rgba(0,0,0,0.15);
+      color: var(--textMuted);
+      font-size: 12px;
+      resize: vertical;
+      min-height: 32px;
+      max-height: 80px;
+    }
+    .factor-desc-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(124,110,246,0.3);
+      background: rgba(0,0,0,0.35);
+      color: var(--text);
+    }
+    .factor-card-header-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-end;
+    }
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--textMuted);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .icon-btn:hover {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+    }
+    .icon-btn.danger:hover {
+      color: var(--danger);
+      background: rgba(232,93,93,0.16);
+    }
+    .factor-card-collapse-label {
+      font-size: 11px;
+      color: var(--textMuted);
+    }
+    .factor-card-body {
+      display: flex;
+      flex-direction: column;
+    }
+    /* Chart + pipeline reused inside each factor card */
+    .chart-wrap {
+      flex: 1;
+      min-height: 220px;
+      padding: 14px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chart-wrap h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--textMuted);
+    }
+    .chart-container {
+      flex: 1;
+      min-height: 160px;
+      position: relative;
+    }
+    .chart-container canvas { max-height: 100%; }
+    .pipeline-wrap {
+      flex-shrink: 0;
+      padding: 10px 16px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .pipeline-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--textMuted);
+      margin-bottom: 8px;
+    }
+    .pipeline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+    .pipeline.drag-over { border-color: var(--accent); background: rgba(124, 110, 246, 0.08); }
+    .pipeline-block {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .pipeline-block:hover {
+      border-color: var(--accent);
+      background: rgba(124, 110, 246, 0.12);
+    }
+    .pipeline-block.dragging { opacity: 0.5; }
+    .pipeline-block.drag-over-before,
+    .pipeline-block.drag-over-after {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .pipeline-block .handle {
+      cursor: grab;
+      color: var(--textMuted);
+      font-size: 14px;
+    }
+    .pipeline-block .handle:active { cursor: grabbing; }
+    .pipeline-block .remove {
+      padding: 0 4px;
+      color: var(--textMuted);
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .pipeline-block .remove:hover { color: var(--danger); background: rgba(232, 93, 93, 0.15); }
+    .pipeline-placeholder {
+      color: var(--textMuted);
+      font-size: 13px;
+    }
+    /* Inline context menu (popover) */
+    .block-context {
+      display: none;
+      position: absolute;
+      z-index: 100;
+      min-width: 240px;
+      max-width: 360px;
+      max-height: 70vh;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+      padding: 10px 12px;
+    }
+    .block-context.open { display: block; }
+    .block-context-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--textMuted);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .block-context .param-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .block-context .param-row label {
+      flex: 0 0 100px;
+      color: var(--textMuted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .block-context .param-row input[type="text"],
+    .block-context .param-row input[type="number"],
+    .block-context .param-row select {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 12px;
+    }
+    .block-context .param-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+    .block-context-apply {
+      margin-top: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      width: 100%;
+    }
+    .block-context-apply:hover { background: var(--accentHover); }
+    .pipeline-block-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s;
+    }
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #2a2a34; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accentHover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .btn-danger:hover { background: rgba(232, 93, 93, 0.15); }
+    .context-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+    }
+    .context-backdrop.open { display: block; }
+    /* Factor hint popover (inline near bank item) */
+    .factor-hint-popover {
+      display: none;
+      position: fixed;
+      z-index: 110;
+      width: 200px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35), 0 0 0 1px rgba(124, 110, 246, 0.2);
+      font-size: 12px;
+      pointer-events: auto;
+      animation: factorHintIn 0.25s ease-out;
+    }
+    .factor-hint-popover.open { display: block; }
+    @keyframes factorHintIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .factor-hint-popover .factor-hint-title {
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .factor-hint-popover .factor-hint-desc {
+      color: var(--textMuted);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+    .factor-hint-popover .factor-hint-canvas {
+      height: 48px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .factor-hint-popover .factor-hint-canvas svg {
+      width: 100%;
+      height: 100%;
+      padding: 6px;
+    }
+    .factor-hint-popover .factor-hint-canvas .draw-path {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 200;
+      animation: factorDraw 1.2s ease-out forwards;
+    }
+    .factor-hint-popover .factor-hint-canvas .draw-path.delay-1 { animation-delay: 0.15s; stroke-dasharray: 0 200; }
+    .factor-hint-popover .factor-hint-canvas .draw-path.delay-2 { animation-delay: 0.3s; stroke-dasharray: 0 200; }
+    .factor-hint-popover .factor-hint-canvas .draw-path.delay-3 { animation-delay: 0.45s; stroke-dasharray: 0 200; }
+    @keyframes factorDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    .factor-hint-popover .factor-hint-canvas .dot {
+      fill: var(--accent);
+      opacity: 0;
+      animation: factorDotIn 0.4s ease-out forwards;
+    }
+    .factor-hint-popover .factor-hint-canvas .dot.d1 { animation-delay: 0.2s; }
+    .factor-hint-popover .factor-hint-canvas .dot.d2 { animation-delay: 0.4s; }
+    .factor-hint-popover .factor-hint-canvas .dot.d3 { animation-delay: 0.6s; }
+    @keyframes factorDotIn {
+      from { opacity: 0; transform: scale(0); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .factor-hint-popover .factor-hint-canvas .bar {
+      fill: var(--accent);
+      transform-origin: bottom;
+      animation: factorBarUp 0.6s ease-out forwards;
+    }
+    .factor-hint-popover .factor-hint-canvas .bar.b2 { animation-delay: 0.15s; }
+    .factor-hint-popover .factor-hint-canvas .bar.b3 { animation-delay: 0.3s; }
+    @keyframes factorBarUp {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    .factor-hint-popover .factor-hint-canvas .wave {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.2;
+      stroke-dasharray: 120;
+      animation: factorWaveDraw 1s ease-out forwards;
+    }
+    @keyframes factorWaveDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    .factor-hint-popover .factor-hint-canvas .row-preview-path {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 400;
+      animation: factorDraw 1s ease-out forwards;
+    }
+    .factor-hint-popover .factor-hint-canvas .row-preview-loading {
+      color: var(--textMuted);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+    .factor-hint-popover .factor-hint-canvas .row-preview-error {
+      color: var(--textMuted);
+      font-size: 10px;
+      padding: 4px;
+      text-align: center;
+    }
+    .error-msg {
+      padding: 10px 20px;
+      margin: 0 20px 10px;
+      background: rgba(232, 93, 93, 0.15);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      color: #f0a0a0;
+      font-size: 13px;
+    }
+    .loading { opacity: 0.7; pointer-events: none; }
+
+    /* Hier screen — match factor config style */
+    #screenHier .hier-global-panel,
+    #screenHier .hier-toolbar,
+    #screenHier .hier-tree {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+    }
+    #screenHier .hier-global-panel { padding: 12px; margin-bottom: 10px; }
+    #screenHier .hier-global-panel-title,
+    #screenHier .hier-collapsible-header { font-size: 12px; font-weight: 600; color: var(--textMuted); }
+    #screenHier .hier-global-panel .row,
+    #screenHier .hier-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    #screenHier .hier-toolbar { padding: 10px 12px; margin-bottom: 10px; }
+    #screenHier .hier-toolbar:last-of-type { margin-bottom: 0; }
+    #screenHier label { color: var(--textMuted); font-size: 12px; }
+    #screenHier input[type="text"],
+    #screenHier input[type="number"],
+    #screenHier select,
+    #screenHier textarea {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+    }
+    #screenHier .hier-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+    }
+    #screenHier .hier-btn:hover { background: #2a2a34; border-color: var(--accent); }
+    #screenHier .hier-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    #screenHier .hier-btn.primary:hover { background: var(--accentHover); }
+    #screenHier .hier-btn.danger { border-color: var(--danger); color: var(--danger); }
+    #screenHier .hier-btn.danger:hover { background: rgba(232, 93, 93, 0.15); }
+    #screenHier .hier-btn.small { padding: 2px 6px; font-size: 11px; }
+    #screenHier .hier-tree-scroll { overflow-x: auto; overflow-y: visible; margin-top: 8px; }
+    #screenHier .hier-tree { padding: 12px; min-width: min-content; display: inline-block; }
+    #screenHier .hier-node {
+      margin: 4px 0;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      background: var(--surface);
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    #screenHier .hier-node:hover { background: #2a2a34; }
+    #screenHier .hier-node.dragging { opacity: 0.5; }
+    #screenHier .hier-node.drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    #screenHier .hier-drag-handle { cursor: grab; color: var(--textMuted); padding: 4px; user-select: none; }
+    #screenHier .hier-drag-handle:active { cursor: grabbing; }
+    #screenHier .hier-node input.name { flex: 0 1 auto; min-width: 80px; max-width: 240px; }
+    #screenHier .hier-node input.weight { width: 52px; text-align: right; }
+    #screenHier .hier-node .count { color: var(--textMuted); font-size: 11px; min-width: 48px; }
+    #screenHier .hier-children { margin-left: 20px; border-left: 2px solid var(--border); padding-left: 10px; margin-top: 6px; margin-bottom: 6px; }
+    #screenHier .hier-weight-sum { font-size: 11px; margin-top: 8px; color: var(--textMuted); }
+    #screenHier .hier-weight-sum.ok { color: var(--success); }
+    #screenHier .hier-weight-sum.err { color: var(--danger); }
+    #screenHier .hier-node.err-weight input.weight { border-color: var(--danger); background: rgba(232, 93, 93, 0.1); }
+    #screenHier .hier-tabs-row { display: flex; gap: 2px; flex-wrap: wrap; margin-bottom: 10px; }
+    #screenHier .hier-tab {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: var(--surface2);
+      color: var(--textMuted);
+      cursor: pointer;
+    }
+    #screenHier .hier-tab:hover { color: var(--text); }
+    #screenHier .hier-tab.active { background: var(--surface); color: var(--accent); border-color: var(--border); }
+    #screenHier .hier-tab .tab-close { margin-left: 4px; color: var(--textMuted); cursor: pointer; }
+    #screenHier .hier-tab .tab-close:hover { color: var(--danger); }
+    #screenHier .hier-collapsible { margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); }
+    #screenHier .hier-collapsible-header {
+      padding: 10px 12px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #screenHier .hier-collapsible.collapsed .hier-collapsible-header { border-bottom: none; }
+    #screenHier .hier-collapsible.collapsed .hier-collapsible-body { display: none; }
+    #screenHier .hier-collapsible-header .twist { transition: transform 0.2s; opacity: 0.8; }
+    #screenHier .hier-collapsible.collapsed .hier-collapsible-header .twist { transform: rotate(-90deg); }
+    #screenHier .hier-collapsible-body { padding: 10px 12px; }
+    #screenHier .hier-hint { color: var(--textMuted); font-size: 11px; }
+    #screenHier .prompt-input { width: 100%; min-height: 60px; resize: vertical; }
+    #screenHier .file-input { display: none; }
+    #screenHier .export-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%; left: 0; margin-top: 4px;
+      min-width: 160px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      z-index: 50;
+      padding: 4px 0;
+    }
+    #screenHier .export-dropdown.open .export-dropdown-menu { display: block; }
+    #screenHier .export-dropdown-menu button {
+      display: block; width: 100%;
+      padding: 8px 12px; border: none; background: none;
+      text-align: left; font-size: 12px; cursor: pointer;
+      color: var(--text);
+    }
+    #screenHier .export-dropdown-menu button:hover { background: var(--surface2); }
+    /* Groups tab */
+    #screenGroups {
+      flex-direction: column;
+    }
+    .groups-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .groups-constructors {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .groups-constructors-header {
+      flex-shrink: 0;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(90deg, rgba(124,110,246,0.08), transparent);
+    }
+    .groups-constructors-header-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .groups-constructors-header-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .groups-constructors-header-subtitle {
+      font-size: 12px;
+      color: var(--textMuted);
+    }
+    .groups-constructors-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .group-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .group-card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+    .group-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(124,110,246,0.4);
+    }
+    .groups-standard-section {
+      flex-shrink: 0;
+      padding: 0 18px 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .groups-standard-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .group-card-standard .group-card-header {
+      background: linear-gradient(90deg, rgba(124,110,246,0.2), transparent 60%);
+    }
+    .group-name-static { font-size: 13px; font-weight: 600; color: var(--text); }
+    .group-desc-static { font-size: 12px; color: var(--textMuted); }
+    .group-field-value-static {
+      color: var(--textMuted);
+      font-style: italic;
+    }
+    .groups-list-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--textMuted);
+      padding: 0 18px 6px;
+      flex-shrink: 0;
+    }
+    .group-card.collapsed .group-card-body {
+      display: none;
+    }
+    .group-card-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: radial-gradient(circle at top left, rgba(124,110,246,0.15), transparent 55%);
+    }
+    .group-card-header-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .group-name-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      padding: 4px 8px;
+      background: rgba(0,0,0,0.15);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .group-name-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(124,110,246,0.4);
+      background: rgba(0,0,0,0.35);
+    }
+    .group-desc-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.04);
+      padding: 4px 8px;
+      background: rgba(0,0,0,0.15);
+      color: var(--textMuted);
+      font-size: 12px;
+      resize: vertical;
+      min-height: 32px;
+      max-height: 80px;
+    }
+    .group-desc-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(124,110,246,0.3);
+      background: rgba(0,0,0,0.35);
+      color: var(--text);
+    }
+    .group-card-body {
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .group-assign-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .group-field {
+      flex: 1 1 160px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .group-field label {
+      font-size: 11px;
+      color: var(--textMuted);
+    }
+    .group-field-value {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: var(--surface2);
+      font-size: 12px;
+      color: var(--textMuted);
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .group-field-value strong {
+      color: var(--text);
+    }
+    .group-hier-nodes-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .group-hier-node-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .group-hier-node-label { font-size: 12px; color: var(--textMuted); min-width: 80px; }
+    .group-hier-slot { min-height: 28px; min-width: 120px; cursor: pointer; }
+    .group-hier-all-btn { font-size: 11px; padding: 2px 6px; }
+    .group-hier-nodes-empty { font-size: 12px; color: var(--textMuted); }
+    .group-field-value.drop-over {
+      border-color: var(--accent);
+      background: rgba(124,110,246,0.08);
+      color: var(--text);
+    }
+    .group-summary {
+      font-size: 11px;
+      color: var(--textMuted);
+    }
+    .group-param-dists {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .group-param-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .group-param-name {
+      font-size: 11px;
+      color: var(--textMuted);
+      min-width: 140px;
+      max-width: 200px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .group-param-target {
+      flex: 1;
+    }
+    .group-param-current {
+      font-size: 11px;
+      color: var(--success);
+      margin-left: 4px;
+    }
+    .group-param-block {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      background: var(--surface2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .group-param-block .dist-param-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .group-param-block .dist-param-inputs label {
+      font-size: 11px;
+      color: var(--textMuted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .group-param-block .dist-param-inputs input {
+      width: 72px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+    }
+    .dist-viz-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .dist-pdf-wrap, .dist-sample-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dist-pdf-wrap span, .dist-sample-wrap span {
+      font-size: 10px;
+      color: var(--textMuted);
+    }
+    .dist-pdf-canvas, .dist-sample-canvas {
+      display: block;
+      border-radius: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .dist-pdf-svg {
+      display: block;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .dist-pdf-svg-wrap {
+      display: inline-block;
+      line-height: 0;
+    }
+    .groups-bank-section {
+      padding: 6px 10px 8px;
+      border-bottom: 1px solid var(--border);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .groups-bank-section:last-child {
+      border-bottom: none;
+    }
+    .groups-bank-subtitle {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--textMuted);
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+    #screenGroups .bank {
+      width: 25vw;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #screenGroups .bank .bank-content {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    #screenGroups .groups-bank-section .bank-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 8px;
+    }
+    .bank-item-dist {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .bank-item-dist-name {
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .bank-item-dist-preview {
+      width: 120px;
+      height: 36px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .bank-item-dist-preview .dist-pdf-svg {
+      flex-shrink: 0;
+    }
+    /* Export tab */
+    #screenExport { padding: 16px; overflow: auto; }
+    .export-body { max-width: 960px; }
+    .export-stats-section, .export-demo-section, .export-actions { margin-bottom: 20px; }
+    .export-section-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .export-pk-hint { font-size: 12px; color: var(--textMuted); margin-bottom: 4px; }
+    .export-total-rows { font-size: 13px; color: var(--textMuted); margin-bottom: 8px; }
+    .export-group-summary { font-size: 12px; margin-bottom: 8px; }
+    .export-group-summary table { border-collapse: collapse; width: 100%; }
+    .export-group-summary th, .export-group-summary td { text-align: left; padding: 4px 8px; border: 1px solid var(--border); }
+    .export-group-summary th { background: var(--surface2); color: var(--textMuted); }
+    .export-error { color: var(--danger); font-size: 12px; margin-top: 8px; }
+    .export-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .export-preview-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .export-preview-table th, .export-preview-table td { padding: 6px 8px; border: 1px solid var(--border); }
+    .export-preview-table th { background: var(--surface2); color: var(--textMuted); white-space: nowrap; }
+    .export-actions { display: flex; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="main">
+    <nav class="menu">
+      <button type="button" class="menu-item active" data-screen="factors" title="Factor bank, chart & pipeline">Factors</button>
+      <button type="button" class="menu-item" data-screen="hier" title="Hierarchy editor">Hier</button>
+      <button type="button" class="menu-item" data-screen="groups" title="Groups">Groups</button>
+      <button type="button" class="menu-item" data-screen="export" title="Export">Export</button>
+    </nav>
+    <div class="content-area">
+      <!-- Factors: header (title + dates) then bank + chart + pipeline -->
+      <div class="screen active" id="screenFactors">
+        <div class="factors-header">
+          <h1>Factor Constructor</h1>
+          <div class="dates">
+            <label>From <input type="date" id="dateLeft" value="2022-01-01" /></label>
+            <label>To <input type="date" id="dateRight" value="2023-01-01" /></label>
+            <label>Freq <select id="dateFreq"><option value="D">Daily</option><option value="W-MON" selected>Weekly (Mon)</option><option value="MS">Monthly</option></select></label>
+          </div>
+        </div>
+        <div class="factors-body">
+          <aside class="bank">
+            <div class="bank-title">Factor bank</div>
+            <div class="bank-list" id="bankList"></div>
+          </aside>
+          <div class="factors-constructors">
+            <div class="factors-constructors-header">
+              <div class="factors-constructors-header-main">
+                <div class="factors-constructors-header-title">Factors</div>
+                <div class="factors-constructors-header-subtitle">Каждый блок — свой сценарий с графиком и pipeline</div>
+              </div>
+              <div class="factors-constructors-header-actions">
+                <button type="button" class="btn btn-danger" id="removeAllFactorsBtn" title="Remove all factor cards">Remove all</button>
+                <button type="button" class="btn btn-primary" id="addFactorBtn">+ Add factor</button>
+              </div>
+            </div>
+            <div class="factor-list" id="factorList">
+              <section class="factor-card">
+                <div class="factor-card-header">
+                  <div class="factor-card-header-main">
+                    <input type="text" class="factor-name-input" placeholder="Factor name" value="Factor 1" />
+                    <textarea class="factor-desc-input" placeholder="Short description…"></textarea>
+                  </div>
+                  <div class="factor-card-header-actions">
+                    <button type="button" class="icon-btn" data-role="toggle-collapse" title="Collapse / expand">
+                      <span class="factor-card-collapse-label">Collapse</span>
+                    </button>
+                    <button type="button" class="icon-btn danger" data-role="remove-factor" title="Remove factor">×</button>
+                  </div>
+                </div>
+                <div class="factor-card-body">
+                  <div class="chart-wrap">
+                    <h2>Output series (last factor)</h2>
+                    <div class="chart-container"><canvas></canvas></div>
+                    <div class="error-msg" style="display: none;"></div>
+                  </div>
+                  <div class="pipeline-wrap">
+                    <div class="pipeline-title">Pipeline — drag factors here, drag to reorder, click to edit params</div>
+                    <div class="pipeline" data-drop-target="true">
+                      <span class="pipeline-placeholder">Drop factors from the bank</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Hier: full hierarchy editor (like hierarchy_editor.html) -->
+      <div class="screen" id="screenHier">
+        <div class="hier-global-panel" id="hierGlobalPanel">
+          <h2 class="hier-global-panel-title">Global settings</h2>
+          <div class="row">
+            <label>Total rows (N₁×N₂×…): <input type="number" id="hierGlobalTotalRows" min="1" placeholder="—" /></label>
+            <span class="hier-hint" id="hierGlobalTotalHint"></span>
+          </div>
+          <div class="row" id="hierProportionRow" style="display: none;">
+            <label>Proportion (N₁ : N₂):</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="range" id="hierProportionSlider" min="0.05" max="0.95" step="0.05" value="0.5" />
+              <span id="hierProportionValue">50% : 50%</span>
+            </div>
+          </div>
+          <div class="row prompt-row" style="display: block; margin-top: 8px;">
+            <label for="hierHierarchyPromptInput">Prompt for hierarchies</label>
+            <textarea id="hierHierarchyPromptInput" class="prompt-input" placeholder="Describe hierarchies…" rows="2"></textarea>
+            <div style="margin-top: 6px; display: flex; gap: 8px; align-items: center;">
+              <button type="button" class="hier-btn primary" id="hierBtnGenerateFromPrompt">Generate (mock)</button>
+              <span class="hier-hint" id="hierPromptStatus"></span>
+            </div>
+          </div>
+          <div class="row" style="margin-top: 8px;">
+            <button type="button" class="hier-btn" id="hierBtnImportAll">Import all</button>
+            <input type="file" class="file-input" id="hierFileInputAll" accept=".json" />
+            <div class="export-dropdown" id="hierExportDropdown">
+              <button type="button" class="hier-btn primary export-dropdown-trigger" id="hierExportDropdownTrigger">Export ▼</button>
+              <div class="export-dropdown-menu">
+                <button type="button" data-action="download">Save file</button>
+                <button type="button" data-action="newtab">Open in new tab</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hier-tabs-row" id="hierTabsRow"></div>
+        <div class="hier-collapsible" data-block="hierToolbar">
+          <div class="hier-collapsible-header">Tab params <span class="twist">▼</span></div>
+          <div class="hier-collapsible-body">
+            <div class="hier-toolbar">
+              <label>Name: <input type="text" id="hierHierarchyName" placeholder="Name" style="width: 100px;" /></label>
+              <label>N: <input type="number" id="hierGlobalN" min="0" placeholder="—" style="width: 64px;" /></label>
+              <label>Sort: <select id="hierSortBy"><option value="name">name</option><option value="count">count</option></select></label>
+              <span class="hier-hint">Weights only if N empty.</span>
+              <div style="margin-left: auto; display: flex; gap: 6px;">
+                <button type="button" class="hier-btn" id="hierBtnImport">Import</button>
+                <input type="file" class="file-input" id="hierFileInput" accept=".json" />
+                <button type="button" class="hier-btn primary" id="hierBtnExport">Export JSON</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hier-collapsible" data-block="hierTree">
+          <div class="hier-collapsible-header">Tree <span class="twist">▼</span></div>
+          <div class="hier-collapsible-body">
+            <div class="hier-toolbar">
+              <button type="button" class="hier-btn primary" id="hierBtnAddRoot">+ Root node</button>
+              <button type="button" class="hier-btn" id="hierBtnUniform">Uniform weights</button>
+            </div>
+            <div class="hier-tree-scroll">
+              <div class="hier-tree" id="hierTreeRoot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Groups: factor × hier × distribution groups -->
+      <div class="screen" id="screenGroups">
+        <div class="groups-body">
+          <aside class="bank">
+            <div class="bank-title">Banks</div>
+            <div class="bank-content">
+              <div class="groups-bank-section">
+                <div class="groups-bank-subtitle">Factors</div>
+                <div class="bank-list" id="groupsFactorBank"></div>
+              </div>
+              <div class="groups-bank-section">
+                <div class="groups-bank-subtitle">Hierarchies / nodes</div>
+                <div class="bank-list" id="groupsHierBank"></div>
+              </div>
+              <div class="groups-bank-section">
+                <div class="groups-bank-subtitle">Distributions</div>
+                <div class="bank-list" id="groupsDistBank"></div>
+              </div>
+            </div>
+          </aside>
+          <div class="groups-constructors">
+            <div class="groups-constructors-header">
+              <div class="groups-constructors-header-main">
+                <div class="groups-constructors-header-title">Groups</div>
+                <div class="groups-constructors-header-subtitle">Стандартная группа — для всех непокрытых строк; остальные — привязка к нодам иерархий</div>
+              </div>
+              <div class="groups-constructors-header-actions">
+                <button type="button" class="btn btn-danger" id="removeAllGroupsBtn" title="Remove all groups">Remove all</button>
+                <button type="button" class="btn btn-primary" id="addGroupBtn">+ Add group</button>
+              </div>
+            </div>
+            <div class="groups-standard-section" id="groupsStandardSection">
+              <div class="groups-standard-title">Standard group — for all uncovered rows</div>
+              <section class="group-card group-card-standard" data-group-id="standard">
+                <div class="group-card-header">
+                  <div class="group-card-header-main">
+                    <div class="group-name-static">Standard group</div>
+                    <div class="group-desc-static">Used for rows not linked to any hierarchy node above</div>
+                  </div>
+                  <div class="factor-card-header-actions">
+                    <button type="button" class="icon-btn" data-role="group-toggle-collapse" title="Collapse / expand">
+                      <span class="factor-card-collapse-label">Collapse</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="group-card-body">
+                  <div class="group-assign-row">
+                    <div class="group-field">
+                      <label>Factor scenario</label>
+                      <div class="group-field-value" data-role="group-factor-target" data-standard="true">
+                        <span class="placeholder">Drop / click from Factors bank</span>
+                      </div>
+                    </div>
+                    <div class="group-field group-field-uncovered">
+                      <label>Scope</label>
+                      <div class="group-field-value group-field-value-static">— All uncovered rows —</div>
+                    </div>
+                    <div class="group-field">
+                      <label>Default distribution</label>
+                      <div class="group-field-value" data-role="group-dist-target" data-standard="true">
+                        <span class="placeholder">Drop / click from Distributions bank</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="group-summary" data-role="group-summary"></div>
+                  <div class="group-param-dists" data-role="group-param-dists"></div>
+                </div>
+              </section>
+            </div>
+            <div class="groups-list-title" id="groupsListTitle">Groups linked to hierarchy nodes</div>
+            <div class="group-list" id="groupList">
+              <section class="group-card">
+                <div class="group-card-header">
+                  <div class="group-card-header-main">
+                    <input type="text" class="group-name-input" placeholder="Group name" value="Group 1" />
+                    <textarea class="group-desc-input" placeholder="Short description…"></textarea>
+                  </div>
+                  <div class="factor-card-header-actions">
+                    <button type="button" class="icon-btn" data-role="group-toggle-collapse" title="Collapse / expand">
+                      <span class="factor-card-collapse-label">Collapse</span>
+                    </button>
+                    <button type="button" class="icon-btn danger" data-role="group-remove" title="Remove group">×</button>
+                  </div>
+                </div>
+                <div class="group-card-body">
+                  <div class="group-assign-row">
+                    <div class="group-field">
+                      <label>Factor scenario</label>
+                      <div class="group-field-value" data-role="group-factor-target">
+                        <span class="placeholder">Drop / click from Factors bank</span>
+                      </div>
+                    </div>
+                    <div class="group-field group-field-hier-nodes">
+                      <label>Scope (per primary key)</label>
+                      <div class="group-hier-nodes-wrap" data-role="group-hier-nodes"></div>
+                    </div>
+                    <div class="group-field">
+                      <label>Default distribution</label>
+                      <div class="group-field-value" data-role="group-dist-target">
+                        <span class="placeholder">Drop / click from Distributions bank</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="group-summary" data-role="group-summary"></div>
+                  <div class="group-param-dists" data-role="group-param-dists"></div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Export: flat table from Row/Rowset by hierarchy objects, groups → factors -->
+      <div class="screen" id="screenExport">
+        <div class="export-body">
+          <section class="export-stats-section">
+            <h2 class="export-section-title">Summary</h2>
+            <p class="export-pk-hint">Primary key = one dimension per Hier tab (e.g. product, store) + date.</p>
+            <p class="export-total-rows" id="exportTotalRows">—</p>
+            <div class="export-group-summary" id="exportGroupSummary"></div>
+            <p class="export-error" id="exportError"></p>
+          </section>
+          <section class="export-demo-section">
+            <h2 class="export-section-title">Preview (sample rows)</h2>
+            <div class="export-table-wrap">
+              <table class="export-preview-table" id="exportPreviewTable">
+                <thead id="exportPreviewThead"></thead>
+                <tbody id="exportPreviewTbody"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="export-actions">
+            <button type="button" class="btn btn-primary" id="exportBtnCsv">Download CSV</button>
+            <button type="button" class="btn btn-primary" id="exportBtnXlsx">Download XLSX</button>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="context-backdrop" id="contextBackdrop"></div>
+  <div class="block-context" id="blockContext">
+    <div class="block-context-title" id="blockContextTitle">Parameters</div>
+    <div id="blockContextBody"></div>
+    <button type="button" class="block-context-apply" id="blockContextApply">Apply</button>
+  </div>
+
+  <div class="factor-hint-popover" id="factorHintPopover">
+    <div class="factor-hint-title" id="factorHintTitle"></div>
+    <div class="factor-hint-desc" id="factorHintDesc"></div>
+    <div class="factor-hint-canvas" id="factorHintCanvas"></div>
+  </div>
+
+  <script>
+    (function () {
+      const Chart = typeof window !== 'undefined' ? window.Chart : undefined;
+      const API_BASE = window.location.origin;
+      let factorsRegistry = [];
+      let factorScenarios = [];
+      let scenarioCounter = 1;
+      let editingContext = null; // { scenarioId, blockIndex }
+      let dragSource = null;     // 'bank' | 'pipeline'
+      let dragScenarioId = null;
+      let dragBlockIndex = null;
+      let dropPosition = 'after'; // 'before' | 'after' when reordering
+      let bankDropIndex = null;   // insert index when dropping from bank (null = end)
+      let bankDragHappened = false; // so we don't show hint on click-after-drag
+
+      const el = {
+        bankList: document.getElementById('bankList'),
+        factorList: document.getElementById('factorList'),
+        addFactorBtn: document.getElementById('addFactorBtn'),
+        dateLeft: document.getElementById('dateLeft'),
+        dateRight: document.getElementById('dateRight'),
+        dateFreq: document.getElementById('dateFreq'),
+        contextBackdrop: document.getElementById('contextBackdrop'),
+        blockContext: document.getElementById('blockContext'),
+        blockContextTitle: document.getElementById('blockContextTitle'),
+        blockContextBody: document.getElementById('blockContextBody'),
+        blockContextApply: document.getElementById('blockContextApply'),
+      };
+
+      const TAB_STORAGE_KEY = 'factorConstructor_tab';
+      const urlParams = new URLSearchParams(window.location.search || '');
+      const WORKSPACE_ID = urlParams.get('ws') || 'default';
+      const STATE_API_URL = API_BASE + '/api/state/' + encodeURIComponent(WORKSPACE_ID);
+      let saveCurrentTabState, loadTabState;
+
+      function findScenario(id) {
+        return factorScenarios.find(s => s.id === id);
+      }
+
+      function wireFactorCard(card, scenario) {
+        card.dataset.scenarioId = scenario.id;
+        const nameInput = card.querySelector('.factor-name-input');
+        const descInput = card.querySelector('.factor-desc-input');
+        if (nameInput) {
+          nameInput.value = scenario.name || '';
+          nameInput.addEventListener('input', () => {
+            scenario.name = nameInput.value;
+            if (window.__factorConstructorGroups && typeof window.__factorConstructorGroups.onScenariosUpdated === 'function') {
+              window.__factorConstructorGroups.onScenariosUpdated();
+            }
+          });
+        }
+        if (descInput) {
+          descInput.value = scenario.description || '';
+          descInput.addEventListener('input', () => {
+            scenario.description = descInput.value;
+          });
+        }
+        const collapseBtn = card.querySelector('[data-role="toggle-collapse"]');
+        if (collapseBtn) {
+          collapseBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            card.classList.toggle('collapsed');
+          });
+        }
+        const removeBtn = card.querySelector('[data-role="remove-factor"]');
+        if (removeBtn) {
+          removeBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            removeScenario(scenario.id);
+          });
+        }
+
+        const body = card.querySelector('.factor-card-body');
+        const pipelineEl = body.querySelector('.pipeline');
+        const placeholderEl = body.querySelector('.pipeline-placeholder');
+        const chartCanvas = body.querySelector('canvas');
+        const chartError = body.querySelector('.error-msg');
+
+        scenario.elements = {
+          card,
+          body,
+          pipelineEl,
+          placeholderEl,
+          chartCanvas,
+          chartError,
+          chart: null,
+        };
+
+        if (pipelineEl) {
+          pipelineEl.addEventListener('dragover', e => onPipelineDragOver(e, scenario));
+          pipelineEl.addEventListener('dragleave', e => onPipelineDragLeave(e, scenario));
+          pipelineEl.addEventListener('drop', e => onPipelineDrop(e, scenario));
+        }
+      }
+
+      function createScenarioCard(scenario) {
+        const card = document.createElement('section');
+        card.className = 'factor-card';
+        card.innerHTML = `
+          <div class="factor-card-header">
+            <div class="factor-card-header-main">
+              <input type="text" class="factor-name-input" placeholder="Factor name" />
+              <textarea class="factor-desc-input" placeholder="Short description…"></textarea>
+            </div>
+            <div class="factor-card-header-actions">
+              <button type="button" class="icon-btn" data-role="toggle-collapse" title="Collapse / expand">
+                <span class="factor-card-collapse-label">Collapse</span>
+              </button>
+              <button type="button" class="icon-btn danger" data-role="remove-factor" title="Remove factor">×</button>
+            </div>
+          </div>
+          <div class="factor-card-body">
+            <div class="chart-wrap">
+              <h2>Output series (last factor)</h2>
+              <div class="chart-container"><canvas></canvas></div>
+              <div class="error-msg" style="display: none;"></div>
+            </div>
+            <div class="pipeline-wrap">
+              <div class="pipeline-title">Pipeline — drag factors here, drag to reorder, click to edit params</div>
+              <div class="pipeline" data-drop-target="true">
+                <span class="pipeline-placeholder">Drop factors from the bank</span>
+              </div>
+            </div>
+          </div>
+        `;
+        wireFactorCard(card, scenario);
+        return card;
+      }
+
+      function removeScenario(id) {
+        const idx = factorScenarios.findIndex(s => s.id === id);
+        if (idx === -1) return;
+        const scenario = factorScenarios[idx];
+        factorScenarios.splice(idx, 1);
+        if (scenario.elements?.card) {
+          scenario.elements.card.remove();
+        }
+      }
+
+      function removeAllScenarios() {
+        if (factorScenarios.length === 0) return;
+        if (!confirm('Remove all factors? You can add new ones with "Add factor".')) return;
+        factorScenarios.length = 0;
+        scenarioCounter = 0;
+        const cards = el.factorList ? el.factorList.querySelectorAll('.factor-card') : [];
+        cards.forEach(card => card.remove());
+      }
+
+      // Initialize first scenario card (existing in HTML)
+      (function initFirstScenario() {
+        const firstCard = el.factorList ? el.factorList.querySelector('.factor-card') : null;
+        if (!firstCard) return;
+        const id = 's1';
+        const scenario = {
+          id,
+          name: 'Factor 1',
+          description: '',
+          pipeline: [],
+          elements: null,
+        };
+        factorScenarios.push(scenario);
+        scenarioCounter = 1;
+        wireFactorCard(firstCard, scenario);
+      })();
+
+      if (el.addFactorBtn) {
+        el.addFactorBtn.addEventListener('click', () => {
+          const id = 's' + (++scenarioCounter);
+          const scenario = {
+            id,
+            name: `Factor ${scenarioCounter}`,
+            description: '',
+            pipeline: [],
+            elements: null,
+          };
+          factorScenarios.push(scenario);
+          const card = createScenarioCard(scenario);
+          if (el.factorList) el.factorList.appendChild(card);
+          renderPipelineFor(scenario);
+          computeAndPlotFor(scenario);
+        });
+      }
+
+      const removeAllFactorsBtn = document.getElementById('removeAllFactorsBtn');
+      if (removeAllFactorsBtn) {
+        removeAllFactorsBtn.addEventListener('click', removeAllScenarios);
+      }
+
+      document.querySelectorAll('.menu-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const screenId = btn.dataset.screen;
+          const currentTab = document.querySelector('.menu-item.active')?.dataset.screen;
+          if (currentTab && saveCurrentTabState) saveCurrentTabState(currentTab);
+          document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('active'));
+          document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          const screen = document.getElementById('screen' + screenId.charAt(0).toUpperCase() + screenId.slice(1));
+          if (screen) screen.classList.add('active');
+          if (screenId === 'groups' && window.__factorConstructorGroups && typeof window.__factorConstructorGroups.onActivated === 'function') {
+            window.__factorConstructorGroups.onActivated();
+          }
+          if (screenId === 'export' && window.__factorConstructorExport && typeof window.__factorConstructorExport.onActivated === 'function') {
+            window.__factorConstructorExport.onActivated();
+          }
+          if (loadTabState) loadTabState(screenId);
+        });
+      });
+
+      window.addEventListener('beforeunload', () => {
+        const currentTab = document.querySelector('.menu-item.active')?.dataset.screen;
+        if (currentTab && saveCurrentTabState) {
+          saveCurrentTabState(currentTab);
+        }
+      });
+
+      // ——— Groups tab ———
+      (function groupsTab() {
+        const screen = document.getElementById('screenGroups');
+        const groupListEl = document.getElementById('groupList');
+        const addGroupBtn = document.getElementById('addGroupBtn');
+        const removeAllGroupsBtn = document.getElementById('removeAllGroupsBtn');
+        const factorBankEl = document.getElementById('groupsFactorBank');
+        const hierBankEl = document.getElementById('groupsHierBank');
+        const distBankEl = document.getElementById('groupsDistBank');
+
+        if (!screen || !groupListEl) {
+          return;
+        }
+
+        let groups = [];
+        let groupCounter = 1;
+        let activeGroupId = null;
+        let dragType = null; // 'factor' | 'hier' | 'dist'
+        let dragPayload = null;
+        let lastHierSnapshot = null;
+        const standardGroupId = 'standard';
+        let standardGroup = {
+          factorId: null,
+          distributionId: 'dist-normal',
+          paramDistributions: {},
+          paramDistParams: {},
+        };
+        let distributions = [
+          { id: 'dist-normal', name: 'Normal N(μ, σ)', description: 'Нормальное распределение.', kind: 'normal', params: [
+            { name: 'mean', label: 'μ', default: 0, type: 'number' },
+            { name: 'std', label: 'σ', default: 1, type: 'number', min: 0.01 }
+          ]},
+          { id: 'dist-laplace', name: 'Laplace (μ, b)', description: 'Лапласовское распределение.', kind: 'laplace', params: [
+            { name: 'mu', label: 'μ', default: 0, type: 'number' },
+            { name: 'b', label: 'b', default: 1, type: 'number', min: 0.01 }
+          ]},
+          { id: 'dist-uniform', name: 'Uniform [a, b]', description: 'Равномерное на [a, b].', kind: 'uniform', params: [
+            { name: 'min', label: 'a', default: 0, type: 'number' },
+            { name: 'max', label: 'b', default: 1, type: 'number' }
+          ]},
+          { id: 'dist-discrete', name: 'Discrete {vᵢ, pᵢ}', description: 'Дискретное: значения и вероятности через запятую.', kind: 'discrete', params: [
+            { name: 'values', label: 'Values', default: '0,1,2', type: 'text' },
+            { name: 'probs', label: 'Probs', default: '0.2,0.5,0.3', type: 'text' }
+          ]}
+        ];
+
+        function getDistById(distId) {
+          return distributions.find(d => d.id === distId);
+        }
+
+        function getDefaultDistParams(distId) {
+          const d = getDistById(distId);
+          if (!d || !d.params) return {};
+          const out = {};
+          d.params.forEach(p => { out[p.name] = p.default; });
+          return out;
+        }
+
+        function getDefaultDistributionForParam(paramDef) {
+          if (!paramDef) return 'dist-normal';
+          const t = (paramDef.type || '').toLowerCase();
+          if (t === 'bool' || t === 'boolean' || t === 'checkbox') return 'dist-discrete';
+          if (t === 'number') return 'dist-normal';
+          return 'dist-discrete';
+        }
+
+        function getDefaultDistParamsForParam(distId, currentValue, paramDef) {
+          const d = getDistById(distId);
+          if (!d || !d.params) return {};
+          const num = (v) => (typeof v === 'number' && !isNaN(v)) ? v : (parseFloat(v) != null && !isNaN(parseFloat(v)) ? parseFloat(v) : 0);
+          const out = {};
+          if (d.kind === 'normal') {
+            const c = num(currentValue);
+            out.mean = c;
+            out.std = 1;
+            return out;
+          }
+          if (d.kind === 'laplace') {
+            const c = num(currentValue);
+            out.mu = c;
+            out.b = 1;
+            return out;
+          }
+          if (d.kind === 'uniform') {
+            const c = num(currentValue);
+            out.min = c - 1;
+            out.max = c + 1;
+            return out;
+          }
+          if (d.kind === 'discrete') {
+            if (typeof currentValue === 'boolean' || (paramDef && (paramDef.type === 'bool' || paramDef.type === 'boolean'))) {
+              out.values = currentValue ? '1,0' : '0,1';
+              out.probs = '0.5,0.5';
+              return out;
+            }
+            const c = num(currentValue);
+            out.values = [c - 1, c, c + 1].join(',');
+            out.probs = '0.25,0.5,0.25';
+            return out;
+          }
+          d.params.forEach(p => { out[p.name] = p.default; });
+          return out;
+        }
+
+        function getDistParamsForParam(group, factorId, paramName, distId, currentValue, paramDef) {
+          if (!group.paramDistParams) group.paramDistParams = {};
+          if (!group.paramDistParams[factorId]) group.paramDistParams[factorId] = {};
+          const key = paramName;
+          if (!group.paramDistParams[factorId][key]) {
+            group.paramDistParams[factorId][key] = (currentValue !== undefined && (paramDef || getDistById(distId)))
+              ? getDefaultDistParamsForParam(distId, currentValue, paramDef)
+              : getDefaultDistParams(distId);
+          }
+          return group.paramDistParams[factorId][key];
+        }
+
+        function sampleNormal(mean, std, n) {
+          const out = [];
+          for (let i = 0; i < n; i++) {
+            const u1 = Math.random(), u2 = Math.random();
+            const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            out.push(mean + std * z);
+          }
+          return out;
+        }
+
+        function sampleLaplace(mu, b, n) {
+          const out = [];
+          for (let i = 0; i < n; i++) {
+            const u = Math.random() - 0.5;
+            const x = u >= 0 ? -b * Math.log(1 - 2 * u) : b * Math.log(1 + 2 * u);
+            out.push(mu + x);
+          }
+          return out;
+        }
+
+        function sampleUniform(a, b, n) {
+          const out = [];
+          for (let i = 0; i < n; i++) out.push(a + Math.random() * (b - a));
+          return out;
+        }
+
+        function sampleDiscrete(values, probs, n) {
+          const cum = [];
+          let s = 0;
+          for (let i = 0; i < probs.length; i++) {
+            s += probs[i];
+            cum.push(s);
+          }
+          const out = [];
+          for (let i = 0; i < n; i++) {
+            const r = Math.random();
+            let idx = 0;
+            while (idx < cum.length && r > cum[idx]) idx++;
+            out.push(values[Math.min(idx, values.length - 1)]);
+          }
+          return out;
+        }
+
+        function sampleFromDist(distId, params, n) {
+          n = n || 200;
+          const d = getDistById(distId);
+          if (!d) return [];
+          if (d.kind === 'normal') {
+            const mean = parseFloat(params.mean) || 0, std = Math.max(0.01, parseFloat(params.std) || 1);
+            return sampleNormal(mean, std, n);
+          }
+          if (d.kind === 'laplace') {
+            const mu = parseFloat(params.mu) || 0, b = Math.max(0.01, parseFloat(params.b) || 1);
+            return sampleLaplace(mu, b, n);
+          }
+          if (d.kind === 'uniform') {
+            const a = parseFloat(params.min) || 0, b = parseFloat(params.max) || 1;
+            return sampleUniform(a, b, n);
+          }
+          if (d.kind === 'discrete') {
+            const vals = (params.values || '0,1,2').split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x));
+            const rawP = (params.probs || '0.33,0.34,0.33').split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x));
+            const sum = rawP.reduce((a, b) => a + b, 0);
+            const probs = sum > 0 ? rawP.map(p => p / sum) : rawP.map(() => 1 / rawP.length);
+            if (vals.length && probs.length) return sampleDiscrete(vals, probs, n);
+            return [];
+          }
+          return [];
+        }
+
+        function getDistHistogram(distId, params, bins) {
+          bins = bins || 32;
+          const d = getDistById(distId);
+          if (!d || d.kind === 'standard') return null;
+          const samples = sampleFromDist(distId, params || getDefaultDistParams(distId), 500);
+          if (samples.length === 0) return null;
+          const min = Math.min(...samples), max = Math.max(...samples);
+          const range = max - min || 1;
+          const hist = new Array(bins).fill(0);
+          samples.forEach(v => {
+            const idx = Math.min(bins - 1, Math.floor(((v - min) / range) * bins));
+            hist[idx]++;
+          });
+          const maxCount = Math.max(...hist);
+          return { hist, min, max, range, maxCount, bins };
+        }
+
+        function renderDistPdfSvg(distId, params, width, height, withLabels, currentValue) {
+          const w = width || 140, h = height || 44;
+          const data = getDistHistogram(distId, params);
+          const pad = 2;
+          const labelHeight = withLabels ? 12 : 0;
+          const chartW = w - 2 * pad;
+          const chartH = h - 2 * pad - labelHeight;
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+          svg.setAttribute('width', w);
+          svg.setAttribute('height', h);
+          svg.setAttribute('class', 'dist-pdf-svg');
+          const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          bg.setAttribute('width', w);
+          bg.setAttribute('height', h);
+          bg.setAttribute('fill', '#1a1a20');
+          bg.setAttribute('rx', '4');
+          svg.appendChild(bg);
+          if (!data || data.maxCount === 0) {
+            const border = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            border.setAttribute('width', w);
+            border.setAttribute('height', h);
+            border.setAttribute('fill', 'none');
+            border.setAttribute('stroke', 'var(--border, #2e2e38)');
+            border.setAttribute('stroke-width', '1');
+            border.setAttribute('rx', '4');
+            svg.appendChild(border);
+            return svg;
+          }
+          const barW = chartW / data.bins;
+          for (let i = 0; i < data.bins; i++) {
+            const barH = (data.hist[i] / data.maxCount) * chartH;
+            const x = pad + i * barW;
+            const y = pad + chartH - barH;
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', x.toFixed(2));
+            rect.setAttribute('y', y.toFixed(2));
+            rect.setAttribute('width', (barW - 0.5).toFixed(2));
+            rect.setAttribute('height', barH.toFixed(2));
+            rect.setAttribute('fill', 'rgba(124, 110, 246, 0.5)');
+            rect.setAttribute('stroke', '#7c6ef6');
+            rect.setAttribute('stroke-width', '0.5');
+            svg.appendChild(rect);
+          }
+          const numCur = currentValue !== undefined && currentValue !== null && typeof currentValue !== 'boolean'
+            ? (typeof currentValue === 'number' ? currentValue : parseFloat(currentValue))
+            : NaN;
+          if (!isNaN(numCur) && data.range > 0 && numCur >= data.min && numCur <= data.max) {
+            const t = (numCur - data.min) / data.range;
+            const lineX = pad + t * chartW;
+            const lineW = Math.max(2, barW);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            line.setAttribute('x', (lineX - lineW / 2).toFixed(2));
+            line.setAttribute('y', pad.toFixed(2));
+            line.setAttribute('width', lineW.toFixed(2));
+            line.setAttribute('height', chartH.toFixed(2));
+            line.setAttribute('fill', 'rgba(93, 206, 138, 0.7)');
+            line.setAttribute('stroke', '#5dce8a');
+            line.setAttribute('stroke-width', '1');
+            line.setAttribute('class', 'dist-current-value-bar');
+            svg.appendChild(line);
+          }
+          const chartBorder = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          chartBorder.setAttribute('x', pad);
+          chartBorder.setAttribute('y', pad);
+          chartBorder.setAttribute('width', chartW);
+          chartBorder.setAttribute('height', chartH);
+          chartBorder.setAttribute('fill', 'none');
+          chartBorder.setAttribute('stroke', '#7c6ef6');
+          chartBorder.setAttribute('stroke-width', '1');
+          svg.appendChild(chartBorder);
+          const outerBorder = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          outerBorder.setAttribute('width', w);
+          outerBorder.setAttribute('height', h);
+          outerBorder.setAttribute('fill', 'none');
+          outerBorder.setAttribute('stroke', 'var(--border, #2e2e38)');
+          outerBorder.setAttribute('stroke-width', '1');
+          outerBorder.setAttribute('rx', '4');
+          svg.appendChild(outerBorder);
+          if (withLabels) {
+            const round = (v) => Math.round(v * 100) / 100;
+            const minText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            minText.setAttribute('x', pad);
+            minText.setAttribute('y', h - 2);
+            minText.setAttribute('fill', 'var(--textMuted, #888)');
+            minText.setAttribute('font-size', '9');
+            minText.textContent = round(data.min);
+            svg.appendChild(minText);
+            const maxText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            maxText.setAttribute('x', pad + chartW);
+            maxText.setAttribute('y', h - 2);
+            maxText.setAttribute('fill', 'var(--textMuted, #888)');
+            maxText.setAttribute('font-size', '9');
+            maxText.setAttribute('text-anchor', 'end');
+            maxText.textContent = round(data.max);
+            svg.appendChild(maxText);
+          }
+          return svg;
+        }
+
+        function drawSampleHistogram(canvas, samples) {
+          const w = canvas.width, h = canvas.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#1a1a20';
+          ctx.fillRect(0, 0, w, h);
+          if (!samples || samples.length === 0) return;
+          const bins = 24;
+          const min = Math.min(...samples), max = Math.max(...samples);
+          const range = max - min || 1;
+          const hist = new Array(bins).fill(0);
+          samples.forEach(v => {
+            const idx = Math.min(bins - 1, Math.floor(((v - min) / range) * bins));
+            hist[idx]++;
+          });
+          const maxCount = Math.max(...hist);
+          const pad = 2;
+          ctx.fillStyle = 'rgba(93, 206, 138, 0.6)';
+          ctx.strokeStyle = '#5dce8a';
+          const barW = (w - 2 * pad) / bins;
+          hist.forEach((count, i) => {
+            const barH = maxCount > 0 ? ((count / maxCount) * (h - 2 * pad)) : 0;
+            const x = pad + i * barW;
+            const y = h - pad - barH;
+            ctx.fillRect(x, y, barW - 0.5, barH);
+          });
+          ctx.strokeStyle = '#2e2e38';
+          ctx.strokeRect(0, 0, w, h);
+        }
+
+        function getParamCurrentValue(scenario, factorId, paramName) {
+          if (!scenario || !scenario.pipeline) return undefined;
+          const block = scenario.pipeline.find(b => b.id === factorId);
+          if (!block || !block.params) return undefined;
+          if (paramName in block.params) return block.params[paramName];
+          const def = getFactorDef(factorId);
+          if (!def || !def.params) return undefined;
+          const p = def.params.find(pp => pp.name === paramName);
+          return p && p.default !== undefined ? p.default : undefined;
+        }
+
+        function setActiveGroup(id) {
+          activeGroupId = id;
+          document.querySelectorAll('.group-card').forEach(card => {
+            card.classList.toggle('active', card.dataset.groupId === id);
+          });
+        }
+
+        function resolveFactorLabel(factorScenarioId) {
+          if (!factorScenarioId) return null;
+          const s = factorScenarios.find(sc => sc.id === factorScenarioId);
+          return s ? (s.name || s.id || factorScenarioId) : factorScenarioId;
+        }
+
+        function buildNodePathLabel(hier, nodeId) {
+          if (!hier || !nodeId) return null;
+          const path = [];
+          function dfs(nodes, trail) {
+            if (!nodes) return false;
+            for (const n of nodes) {
+              const nextTrail = trail.concat(n);
+              if (n.id === nodeId) {
+                path.push(...nextTrail);
+                return true;
+              }
+              if (n.children && n.children.length && dfs(n.children, nextTrail)) {
+                return true;
+              }
+            }
+            return false;
+          }
+          dfs(hier.tree || hier.children || [], []);
+          if (!path.length) return null;
+          const names = path.map(n => n.name || 'Node');
+          return `${hier.name || 'Hier'} · ${names.join(' / ')}`;
+        }
+
+        function resolveHierLabel(hierId, nodeId) {
+          if (!lastHierSnapshot || !Array.isArray(lastHierSnapshot.hierarchies)) return null;
+          const hier = lastHierSnapshot.hierarchies.find(h => h.id === hierId);
+          if (!hier) return null;
+          if (!nodeId) return hier.name || hierId;
+          const label = buildNodePathLabel(hier, nodeId);
+          return label || `${hier.name || hierId} · <missing>`;
+        }
+
+        function refreshGroupHierNodes(group) {
+          if (!group.elements || !group.elements.hierNodesContainer) return;
+          const container = group.elements.hierNodesContainer;
+          container.innerHTML = '';
+          if (!group.hierNodes) group.hierNodes = {};
+          if (!lastHierSnapshot || !lastHierSnapshot.hierarchies || !lastHierSnapshot.hierarchies.length) {
+            const msg = document.createElement('div');
+            msg.className = 'group-hier-nodes-empty';
+            msg.textContent = 'Open Hier tab to set scope per primary key';
+            container.appendChild(msg);
+            return;
+          }
+          lastHierSnapshot.hierarchies.forEach(function(h) {
+            const row = document.createElement('div');
+            row.className = 'group-hier-node-row';
+            const label = document.createElement('label');
+            label.className = 'group-hier-node-label';
+            label.textContent = (h.name || h.id) + ':';
+            const valueWrap = document.createElement('div');
+            valueWrap.className = 'group-field-value group-hier-slot';
+            valueWrap.dataset.hierId = h.id;
+            const nid = group.hierNodes[h.id];
+            if (nid) {
+              const span = document.createElement('span');
+              span.innerHTML = '<strong>' + escapeHtml(resolveHierLabel(h.id, nid) || nid) + '</strong>';
+              valueWrap.appendChild(span);
+            } else {
+              const span = document.createElement('span');
+              span.className = 'placeholder';
+              span.textContent = 'All';
+              valueWrap.appendChild(span);
+            }
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            allBtn.className = 'btn btn-sm group-hier-all-btn';
+            allBtn.textContent = 'All';
+            allBtn.title = 'Apply to all objects in this dimension';
+            allBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              group.hierNodes[h.id] = null;
+              refreshGroupHierNodes(group);
+              updateGroupSummary(group, group.elements);
+            });
+            valueWrap.addEventListener('dragover', function(e) {
+              if (dragType === 'hier' && dragPayload && dragPayload.hierId === h.id) {
+                e.preventDefault();
+                valueWrap.classList.add('drop-over');
+              }
+            });
+            valueWrap.addEventListener('dragleave', function(e) {
+              if (!valueWrap.contains(e.relatedTarget)) valueWrap.classList.remove('drop-over');
+            });
+            valueWrap.addEventListener('drop', function(e) {
+              e.preventDefault();
+              valueWrap.classList.remove('drop-over');
+              if (dragType === 'hier' && dragPayload && dragPayload.hierId === h.id) {
+                group.hierNodes[h.id] = dragPayload.nodeId;
+                refreshGroupHierNodes(group);
+                updateGroupSummary(group, group.elements);
+              }
+            });
+            valueWrap.addEventListener('click', function() { setActiveGroup(group.id); });
+            row.appendChild(label);
+            row.appendChild(valueWrap);
+            row.appendChild(allBtn);
+            container.appendChild(row);
+          });
+        }
+
+        function resolveDistLabel(distId) {
+          if (!distId) return null;
+          const d = distributions.find(x => x.id === distId);
+          return d ? d.name : distId;
+        }
+
+        function updateGroupSummary(group, els) {
+          const parts = [];
+          const fLabel = resolveFactorLabel(group.factorId);
+          const dLabel = resolveDistLabel(group.distributionId);
+          if (fLabel) parts.push('Factor: ' + fLabel);
+          if (group !== standardGroup && group.hierNodes && lastHierSnapshot && lastHierSnapshot.hierarchies) {
+            const scopeParts = [];
+            lastHierSnapshot.hierarchies.forEach(function(h) {
+              const nid = group.hierNodes[h.id];
+              const label = nid ? (resolveHierLabel(h.id, nid) || nid) : (h.name || h.id) + ': All';
+              scopeParts.push(label);
+            });
+            if (scopeParts.length) parts.push('Scope: ' + scopeParts.join(', '));
+          }
+          if (group === standardGroup) parts.push('(all uncovered rows)');
+          if (dLabel) parts.push('Dist: ' + dLabel);
+          els.summary.textContent = parts.length ? parts.join(' · ') : 'No bindings yet.';
+        }
+
+        function applyAssignmentsFromBanks(group, els, opts) {
+          if (opts.factorId !== undefined) {
+            group.factorId = opts.factorId || null;
+            const label = resolveFactorLabel(group.factorId);
+            els.factorTarget.innerHTML = '';
+            if (label) {
+              const span = document.createElement('span');
+              span.innerHTML = `<strong>${label}</strong>`;
+              els.factorTarget.appendChild(span);
+            } else {
+              els.factorTarget.textContent = 'Drop / click from Factors bank';
+            }
+          }
+          if ((opts.hierId !== undefined || opts.nodeId !== undefined) && group.hierNodes) {
+            if (opts.hierId) group.hierNodes[opts.hierId] = opts.nodeId || null;
+            if (els.hierNodesContainer) refreshGroupHierNodes(group);
+          }
+          if (opts.distributionId !== undefined) {
+            group.distributionId = opts.distributionId || null;
+            const label = resolveDistLabel(group.distributionId);
+            els.distTarget.innerHTML = '';
+            if (label) {
+              const span = document.createElement('span');
+              span.innerHTML = `<strong>${label}</strong>`;
+              els.distTarget.appendChild(span);
+            } else {
+              els.distTarget.textContent = 'Drop / click from Distributions bank';
+            }
+          }
+          updateGroupSummary(group, els);
+          renderParamDistributions(group);
+        }
+
+        function renderParamDistributions(group) {
+          if (!group || !group.elements || !group.elements.paramDistsEl) return;
+          const container = group.elements.paramDistsEl;
+          container.innerHTML = '';
+          const scenarioId = group.factorId;
+          if (!scenarioId) {
+            const hint = document.createElement('div');
+            hint.className = 'group-summary';
+            hint.textContent = 'Select factor scenario to configure parameter distributions.';
+            container.appendChild(hint);
+            return;
+          }
+          const scenario = factorScenarios.find(s => s.id === scenarioId);
+          if (!scenario) {
+            const hint = document.createElement('div');
+            hint.className = 'group-summary';
+            hint.textContent = 'Scenario not found. Re-select from Factors bank.';
+            container.appendChild(hint);
+            return;
+          }
+          const pipeline = scenario.pipeline || [];
+          if (!pipeline.length) {
+            const hint = document.createElement('div');
+            hint.className = 'group-summary';
+            hint.textContent = 'Scenario has empty pipeline. Add base factors on Factors tab.';
+            container.appendChild(hint);
+            return;
+          }
+          if (!group.paramDistributions) group.paramDistributions = {};
+          if (!group.paramDistParams) group.paramDistParams = {};
+          pipeline.forEach(item => {
+            const def = getFactorDef(item.id);
+            if (!def || !def.params || !def.params.length) return;
+            def.params.forEach(p => {
+              const row = document.createElement('div');
+              row.className = 'group-param-row';
+              const nameEl = document.createElement('div');
+              nameEl.className = 'group-param-name';
+              const currentVal = getParamCurrentValue(scenario, item.id, p.name);
+              const currentStr = currentVal !== undefined && currentVal !== null
+                ? (Array.isArray(currentVal) ? currentVal.join(', ') : String(currentVal))
+                : '—';
+              nameEl.innerHTML = (def.displayName || def.name || item.id) + '.' + p.name +
+                '<span class="group-param-current" title="Current value (Factors tab): ' + escapeHtml(currentStr) + '">Current: ' + escapeHtml(currentStr) + '</span>';
+              const target = document.createElement('div');
+              target.className = 'group-field-value group-param-target';
+              let currentDistId =
+                group.paramDistributions[item.id] && group.paramDistributions[item.id][p.name]
+                  ? group.paramDistributions[item.id][p.name]
+                  : getDefaultDistributionForParam(p);
+              if (currentDistId === 'dist-default') {
+                currentDistId = getDefaultDistributionForParam(p);
+                if (!group.paramDistributions[item.id]) group.paramDistributions[item.id] = {};
+                group.paramDistributions[item.id][p.name] = currentDistId;
+              }
+              const label = resolveDistLabel(currentDistId);
+              target.innerHTML = '';
+              const span = document.createElement('span');
+              span.innerHTML = label ? '<strong>' + escapeHtml(label) + '</strong>' : 'Drop distribution here';
+              target.appendChild(span);
+
+              target.addEventListener('dragover', e => {
+                if (!dragType || dragType !== 'dist') return;
+                e.preventDefault();
+                target.classList.add('drop-over');
+              });
+              target.addEventListener('dragleave', e => {
+                if (!target.contains(e.relatedTarget)) target.classList.remove('drop-over');
+              });
+              target.addEventListener('drop', e => {
+                if (!dragType || dragType !== 'dist') return;
+                e.preventDefault();
+                e.stopPropagation();
+                target.classList.remove('drop-over');
+                const distId = dragPayload && dragPayload.distId;
+                if (!distId) return;
+                if (!group.paramDistributions[item.id]) group.paramDistributions[item.id] = {};
+                group.paramDistributions[item.id][p.name] = distId;
+                const curVal = getParamCurrentValue(scenario, item.id, p.name);
+                getDistParamsForParam(group, item.id, p.name, distId, curVal, p);
+                const newLabel = resolveDistLabel(distId);
+                target.innerHTML = '';
+                const sEl = document.createElement('span');
+                sEl.innerHTML = newLabel ? '<strong>' + escapeHtml(newLabel) + '</strong>' : 'Drop distribution here';
+                target.appendChild(sEl);
+                renderParamDistributions(group);
+              });
+
+              row.appendChild(nameEl);
+              row.appendChild(target);
+              container.appendChild(row);
+
+              const distDef = getDistById(currentDistId);
+              if (distDef && distDef.params && distDef.params.length > 0) {
+                const block = document.createElement('div');
+                block.className = 'group-param-block';
+                const distParams = getDistParamsForParam(group, item.id, p.name, currentDistId, currentVal, p);
+
+                const inputsRow = document.createElement('div');
+                inputsRow.className = 'dist-param-inputs';
+                distDef.params.forEach(paramDef => {
+                  const lab = document.createElement('label');
+                  lab.textContent = paramDef.label + ': ';
+                  const inp = document.createElement('input');
+                  inp.type = paramDef.type === 'number' ? 'number' : 'text';
+                  inp.step = paramDef.type === 'number' ? 'any' : undefined;
+                  if (paramDef.min != null) inp.min = paramDef.min;
+                  const val = distParams[paramDef.name];
+                  inp.value = val !== undefined && val !== null ? String(val) : String(paramDef.default);
+                  inp.dataset.paramName = paramDef.name;
+                  inp.addEventListener('input', () => {
+                    const v = paramDef.type === 'number' ? (parseFloat(inp.value) || paramDef.default) : inp.value;
+                    if (!group.paramDistParams[item.id]) group.paramDistParams[item.id] = {};
+                    if (!group.paramDistParams[item.id][p.name]) group.paramDistParams[item.id][p.name] = {};
+                    group.paramDistParams[item.id][p.name][paramDef.name] = v;
+                    pdfContainer.innerHTML = '';
+                    const svg = renderDistPdfSvg(currentDistId, group.paramDistParams[item.id][p.name], 140, 56, true, currentVal);
+                    if (svg) pdfContainer.appendChild(svg);
+                  });
+                  lab.appendChild(inp);
+                  inputsRow.appendChild(lab);
+                });
+                block.appendChild(inputsRow);
+
+                const vizRow = document.createElement('div');
+                vizRow.className = 'dist-viz-row';
+                const pdfWrap = document.createElement('div');
+                pdfWrap.className = 'dist-pdf-wrap';
+                const pdfLabel = document.createElement('span');
+                pdfLabel.textContent = 'PDF';
+                pdfWrap.appendChild(pdfLabel);
+                const pdfContainer = document.createElement('div');
+                pdfContainer.className = 'dist-pdf-svg-wrap';
+                const pdfSvg = renderDistPdfSvg(currentDistId, distParams, 140, 56, true, currentVal);
+                if (pdfSvg) pdfContainer.appendChild(pdfSvg);
+                pdfWrap.appendChild(pdfContainer);
+                vizRow.appendChild(pdfWrap);
+                block.appendChild(vizRow);
+
+                container.appendChild(block);
+              }
+            });
+          });
+        }
+
+        function escapeHtml(s) {
+          const div = document.createElement('div');
+          div.textContent = s;
+          return div.innerHTML;
+        }
+
+        function wireGroupCard(card, group) {
+          card.dataset.groupId = group.id;
+          const nameInput = card.querySelector('.group-name-input');
+          const descInput = card.querySelector('.group-desc-input');
+          const collapseBtn = card.querySelector('[data-role="group-toggle-collapse"]');
+          const removeBtn = card.querySelector('[data-role="group-remove"]');
+          const factorTarget = card.querySelector('[data-role="group-factor-target"]');
+          const hierNodesContainer = card.querySelector('[data-role="group-hier-nodes"]');
+          const distTarget = card.querySelector('[data-role="group-dist-target"]');
+          const summaryEl = card.querySelector('[data-role="group-summary"]');
+          const paramDistsEl = card.querySelector('[data-role="group-param-dists"]');
+
+          const els = { factorTarget, hierNodesContainer, distTarget, summary: summaryEl, paramDistsEl };
+          group.elements = els;
+          if (!group.hierNodes) group.hierNodes = {};
+
+          if (nameInput) {
+            nameInput.value = group.name || '';
+            nameInput.addEventListener('input', () => {
+              group.name = nameInput.value;
+            });
+          }
+          if (descInput) {
+            descInput.value = group.description || '';
+            descInput.addEventListener('input', () => {
+              group.description = descInput.value;
+            });
+          }
+          card.addEventListener('click', (e) => {
+            if ((e.target.closest('.icon-btn'))) return;
+            setActiveGroup(group.id);
+          });
+          if (collapseBtn) {
+            collapseBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              card.classList.toggle('collapsed');
+            });
+          }
+          if (removeBtn) {
+            removeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              removeGroup(group.id);
+            });
+          }
+
+          function handleTargetDrop(targetKind) {
+            return (e) => {
+              if (!dragType) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const targetEl = targetKind === 'factor' ? factorTarget : distTarget;
+              targetEl.classList.remove('drop-over');
+              if (dragType === 'factor' && targetKind === 'factor') {
+                applyAssignmentsFromBanks(group, els, { factorId: dragPayload && dragPayload.factorId });
+              } else if (dragType === 'dist' && targetKind === 'dist') {
+                applyAssignmentsFromBanks(group, els, { distributionId: dragPayload && dragPayload.distId });
+              }
+            };
+          }
+
+          function handleTargetDragOver(targetKind) {
+            return (e) => {
+              if (!dragType) return;
+              if ((dragType === 'factor' && targetKind === 'factor') || (dragType === 'dist' && targetKind === 'dist')) {
+                e.preventDefault();
+                const targetEl = targetKind === 'factor' ? factorTarget : distTarget;
+                targetEl.classList.add('drop-over');
+              }
+            };
+          }
+
+          function handleTargetDragLeave(targetKind) {
+            return (e) => {
+              const targetEl = targetKind === 'factor' ? factorTarget : distTarget;
+              if (!targetEl.contains(e.relatedTarget)) targetEl.classList.remove('drop-over');
+            };
+          }
+
+          if (factorTarget) {
+            factorTarget.addEventListener('dragover', handleTargetDragOver('factor'));
+            factorTarget.addEventListener('dragleave', handleTargetDragLeave('factor'));
+            factorTarget.addEventListener('drop', handleTargetDrop('factor'));
+            factorTarget.addEventListener('click', () => setActiveGroup(group.id));
+          }
+          if (distTarget) {
+            distTarget.addEventListener('dragover', handleTargetDragOver('dist'));
+            distTarget.addEventListener('dragleave', handleTargetDragLeave('dist'));
+            distTarget.addEventListener('drop', handleTargetDrop('dist'));
+            distTarget.addEventListener('click', () => setActiveGroup(group.id));
+          }
+
+          applyAssignmentsFromBanks(group, els, {
+            factorId: group.factorId || null,
+            distributionId: group.distributionId || 'dist-normal',
+          });
+          if (group.hierNodes && Object.keys(group.hierNodes).length) {
+            Object.keys(group.hierNodes).forEach(function(hid) {
+              applyAssignmentsFromBanks(group, els, { hierId: hid, nodeId: group.hierNodes[hid] });
+            });
+          }
+          refreshGroupHierNodes(group);
+          renderParamDistributions(group);
+        }
+
+        function wireStandardGroupCard() {
+          const card = document.querySelector('.group-card-standard');
+          if (!card) return;
+          const factorTarget = card.querySelector('[data-role="group-factor-target"]');
+          const distTarget = card.querySelector('[data-role="group-dist-target"]');
+          const summaryEl = card.querySelector('[data-role="group-summary"]');
+          const paramDistsEl = card.querySelector('[data-role="group-param-dists"]');
+          standardGroup.elements = { factorTarget, hierTarget: null, distTarget, summary: summaryEl, paramDistsEl };
+
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.icon-btn')) return;
+            setActiveGroup(standardGroupId);
+          });
+          const collapseBtn = card.querySelector('[data-role="group-toggle-collapse"]');
+          if (collapseBtn) {
+            collapseBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              card.classList.toggle('collapsed');
+            });
+          }
+
+          function applyToStandard(opts) {
+            applyAssignmentsFromBanks(standardGroup, standardGroup.elements, opts);
+            renderParamDistributions(standardGroup);
+          }
+
+          if (factorTarget) {
+            factorTarget.addEventListener('dragover', e => {
+              if (dragType === 'factor') { e.preventDefault(); factorTarget.classList.add('drop-over'); }
+            });
+            factorTarget.addEventListener('dragleave', e => {
+              if (!factorTarget.contains(e.relatedTarget)) factorTarget.classList.remove('drop-over');
+            });
+            factorTarget.addEventListener('drop', e => {
+              if (dragType !== 'factor') return;
+              e.preventDefault();
+              factorTarget.classList.remove('drop-over');
+              applyToStandard({ factorId: dragPayload && dragPayload.factorId });
+            });
+          }
+          if (distTarget) {
+            distTarget.addEventListener('dragover', e => {
+              if (dragType === 'dist') { e.preventDefault(); distTarget.classList.add('drop-over'); }
+            });
+            distTarget.addEventListener('dragleave', e => {
+              if (!distTarget.contains(e.relatedTarget)) distTarget.classList.remove('drop-over');
+            });
+            distTarget.addEventListener('drop', e => {
+              if (dragType !== 'dist') return;
+              e.preventDefault();
+              distTarget.classList.remove('drop-over');
+              applyToStandard({ distributionId: dragPayload && dragPayload.distId });
+            });
+          }
+
+          applyAssignmentsFromBanks(standardGroup, standardGroup.elements, {
+            factorId: standardGroup.factorId,
+            distributionId: standardGroup.distributionId,
+          });
+          renderParamDistributions(standardGroup);
+        }
+
+        function createGroup(initial) {
+          const id = initial?.id || ('g' + groupCounter++);
+          let hierNodes = initial?.hierNodes && typeof initial.hierNodes === 'object' ? { ...initial.hierNodes } : {};
+          if (!Object.keys(hierNodes).length && initial?.hierId && initial?.nodeId) {
+            hierNodes = { [initial.hierId]: initial.nodeId };
+          }
+          const group = {
+            id,
+            name: initial?.name || `Group ${groupCounter - 1}`,
+            description: initial?.description || '',
+            factorId: initial?.factorId || null,
+            hierNodes,
+            distributionId: (initial?.distributionId === 'dist-default' ? null : initial?.distributionId) || null,
+            paramDistributions: initial?.paramDistributions || {},
+            paramDistParams: initial?.paramDistParams || {},
+            elements: null,
+          };
+          groups.push(group);
+          const section = document.createElement('section');
+          section.className = 'group-card';
+          section.innerHTML = `
+            <div class="group-card-header">
+              <div class="group-card-header-main">
+                <input type="text" class="group-name-input" placeholder="Group name" />
+                <textarea class="group-desc-input" placeholder="Short description…"></textarea>
+              </div>
+              <div class="factor-card-header-actions">
+                <button type="button" class="icon-btn" data-role="group-toggle-collapse" title="Collapse / expand">
+                  <span class="factor-card-collapse-label">Collapse</span>
+                </button>
+                <button type="button" class="icon-btn danger" data-role="group-remove" title="Remove group">×</button>
+              </div>
+            </div>
+            <div class="group-card-body">
+              <div class="group-assign-row">
+                <div class="group-field">
+                  <label>Factor scenario</label>
+                  <div class="group-field-value" data-role="group-factor-target">
+                    <span class="placeholder">Drop / click from Factors bank</span>
+                  </div>
+                </div>
+                <div class="group-field group-field-hier-nodes">
+                  <label>Scope (per primary key)</label>
+                  <div class="group-hier-nodes-wrap" data-role="group-hier-nodes"></div>
+                </div>
+                <div class="group-field">
+                  <label>Default distribution</label>
+                  <div class="group-field-value" data-role="group-dist-target">
+                    <span class="placeholder">Drop / click from Distributions bank</span>
+                  </div>
+                </div>
+              </div>
+              <div class="group-summary" data-role="group-summary"></div>
+              <div class="group-param-dists" data-role="group-param-dists"></div>
+            </div>
+          `;
+          groupListEl.appendChild(section);
+          wireGroupCard(section, group);
+          setActiveGroup(group.id);
+        }
+
+        function removeGroup(id) {
+          const idx = groups.findIndex(g => g.id === id);
+          if (idx === -1) return;
+          groups.splice(idx, 1);
+          const card = groupListEl.querySelector(`.group-card[data-group-id="${id}"]`);
+          if (card) card.remove();
+          if (activeGroupId === id) {
+            activeGroupId = groups[0]?.id || null;
+            if (activeGroupId) setActiveGroup(activeGroupId);
+          }
+        }
+
+        function clearGroups() {
+          groups = [];
+          groupCounter = 1;
+          activeGroupId = null;
+          groupListEl.querySelectorAll('.group-card').forEach(card => card.remove());
+        }
+
+        function refreshFactorBank() {
+          if (!factorBankEl) return;
+          factorBankEl.innerHTML = '';
+          if (!factorScenarios || !factorScenarios.length) {
+            const div = document.createElement('div');
+            div.className = 'bank-item';
+            div.textContent = 'Create factors on Factors tab';
+            div.style.opacity = '0.7';
+            factorBankEl.appendChild(div);
+            return;
+          }
+          factorScenarios.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'bank-item';
+            div.textContent = s.name || s.id;
+            div.draggable = true;
+            div.dataset.kind = 'factor';
+            div.dataset.factorId = s.id;
+            div.addEventListener('dragstart', (e) => {
+              dragType = 'factor';
+              dragPayload = { factorId: s.id };
+              e.dataTransfer.effectAllowed = 'copy';
+              e.dataTransfer.setData('text/plain', s.id);
+              div.classList.add('dragging');
+            });
+            div.addEventListener('dragend', () => {
+              dragType = null;
+              dragPayload = null;
+              div.classList.remove('dragging');
+            });
+            div.addEventListener('click', () => {
+              if (!activeGroupId) return;
+              if (activeGroupId === standardGroupId) {
+                applyAssignmentsFromBanks(standardGroup, standardGroup.elements, { factorId: s.id });
+                renderParamDistributions(standardGroup);
+                return;
+              }
+              const group = groups.find(g => g.id === activeGroupId);
+              if (!group || !group.elements) return;
+              applyAssignmentsFromBanks(group, group.elements, { factorId: s.id });
+            });
+            factorBankEl.appendChild(div);
+          });
+        }
+
+        function collectHierNodes(hier) {
+          const result = [];
+          function dfs(nodes) {
+            if (!nodes) return;
+            nodes.forEach(n => {
+              result.push(n);
+              if (n.children && n.children.length) dfs(n.children);
+            });
+          }
+          dfs(hier.tree || hier.children || []);
+          return result;
+        }
+
+        function refreshHierBank() {
+          if (!hierBankEl) return;
+          hierBankEl.innerHTML = '';
+          if (!window.__factorConstructorHier || typeof window.__factorConstructorHier.save !== 'function') {
+            const div = document.createElement('div');
+            div.className = 'bank-item';
+            div.textContent = 'Open Hier tab to initialize hierarchies';
+            div.style.opacity = '0.7';
+            hierBankEl.appendChild(div);
+            return;
+          }
+          const snapshot = window.__factorConstructorHier.save();
+          lastHierSnapshot = snapshot;
+          const hierarchies = snapshot.hierarchies || [];
+          if (!hierarchies.length) {
+            const div = document.createElement('div');
+            div.className = 'bank-item';
+            div.textContent = 'No hierarchies defined yet';
+            div.style.opacity = '0.7';
+            hierBankEl.appendChild(div);
+            return;
+          }
+          hierarchies.forEach(h => {
+            const nodes = collectHierNodes(h);
+            nodes.forEach(node => {
+              const div = document.createElement('div');
+              div.className = 'bank-item';
+              const label = buildNodePathLabel(h, node.id) || (h.name || 'Hier');
+              div.textContent = label;
+              div.draggable = true;
+              div.dataset.kind = 'hier';
+              div.dataset.hierId = h.id;
+              div.dataset.nodeId = node.id;
+              div.addEventListener('dragstart', (e) => {
+                dragType = 'hier';
+                dragPayload = { hierId: h.id, nodeId: node.id };
+                e.dataTransfer.effectAllowed = 'copy';
+                e.dataTransfer.setData('text/plain', JSON.stringify(dragPayload));
+                div.classList.add('dragging');
+              });
+              div.addEventListener('dragend', () => {
+                dragType = null;
+                dragPayload = null;
+                div.classList.remove('dragging');
+              });
+              div.addEventListener('click', () => {
+                if (!activeGroupId) return;
+                const group = groups.find(g => g.id === activeGroupId);
+                if (!group || !group.elements) return;
+                if (!group.hierNodes) group.hierNodes = {};
+                applyAssignmentsFromBanks(group, group.elements, { hierId: h.id, nodeId: node.id });
+              });
+              hierBankEl.appendChild(div);
+            });
+          });
+          groups.forEach(function(g) {
+            if (g !== standardGroup && g.elements && g.elements.hierNodesContainer) refreshGroupHierNodes(g);
+          });
+        }
+
+        function refreshDistBank() {
+          if (!distBankEl) return;
+          distBankEl.innerHTML = '';
+          if (!distributions.length) {
+            const empty = document.createElement('div');
+            empty.className = 'bank-item';
+            empty.textContent = 'No distributions yet';
+            empty.style.opacity = '0.7';
+            distBankEl.appendChild(empty);
+            return;
+          }
+          distributions.forEach(d => {
+            const wrap = document.createElement('div');
+            wrap.className = 'bank-item bank-item-dist';
+            wrap.draggable = true;
+            wrap.dataset.kind = 'dist';
+            wrap.dataset.distId = d.id;
+            const nameEl = document.createElement('div');
+            nameEl.className = 'bank-item-dist-name';
+            nameEl.textContent = d.name;
+            nameEl.title = d.description || '';
+            wrap.appendChild(nameEl);
+            if (d.params && d.params.length > 0) {
+              const previewWrap = document.createElement('div');
+              previewWrap.className = 'bank-item-dist-preview';
+              const defParams = getDefaultDistParams(d.id);
+              const svg = renderDistPdfSvg(d.id, defParams, 120, 36, false);
+              if (svg) previewWrap.appendChild(svg);
+              wrap.appendChild(previewWrap);
+            }
+            wrap.addEventListener('dragstart', (e) => {
+              dragType = 'dist';
+              dragPayload = { distId: d.id };
+              e.dataTransfer.effectAllowed = 'copy';
+              e.dataTransfer.setData('text/plain', d.id);
+              wrap.classList.add('dragging');
+            });
+            wrap.addEventListener('dragend', () => {
+              dragType = null;
+              dragPayload = null;
+              wrap.classList.remove('dragging');
+            });
+            wrap.addEventListener('click', () => {
+              if (!activeGroupId) return;
+              if (activeGroupId === standardGroupId) {
+                applyAssignmentsFromBanks(standardGroup, standardGroup.elements, { distributionId: d.id });
+                renderParamDistributions(standardGroup);
+                return;
+              }
+              const group = groups.find(g => g.id === activeGroupId);
+              if (!group || !group.elements) return;
+              applyAssignmentsFromBanks(group, group.elements, { distributionId: d.id });
+            });
+            distBankEl.appendChild(wrap);
+          });
+        }
+
+        function serialize() {
+          return {
+            standardGroup: {
+              factorId: standardGroup.factorId,
+              distributionId: standardGroup.distributionId,
+              paramDistributions: standardGroup.paramDistributions || {},
+              paramDistParams: standardGroup.paramDistParams || {},
+            },
+            groups: groups.map(g => ({
+              id: g.id,
+              name: g.name,
+              description: g.description,
+              factorId: g.factorId || null,
+              hierNodes: g.hierNodes || {},
+              distributionId: g.distributionId || null,
+              paramDistributions: g.paramDistributions || {},
+              paramDistParams: g.paramDistParams || {},
+            })),
+          };
+        }
+
+        function loadFrom(data) {
+          if (data && data.standardGroup) {
+            standardGroup.factorId = data.standardGroup.factorId ?? null;
+            const rawDist = data.standardGroup.distributionId;
+            standardGroup.distributionId = (rawDist === 'dist-default' || !rawDist) ? 'dist-normal' : rawDist;
+            standardGroup.paramDistributions = data.standardGroup.paramDistributions || {};
+            standardGroup.paramDistParams = data.standardGroup.paramDistParams || {};
+          }
+          wireStandardGroupCard();
+
+          clearGroups();
+          const arr = Array.isArray(data) ? data : (data && Array.isArray(data.groups)) ? data.groups : [];
+          if (!arr.length) {
+            const firstCard = groupListEl.querySelector('.group-card:not(.group-card-standard)');
+            if (firstCard) {
+              const id = 'g1';
+              const group = {
+                id,
+                name: 'Group 1',
+                description: '',
+                factorId: null,
+                hierId: null,
+                nodeId: null,
+                distributionId: 'dist-normal',
+                paramDistributions: {},
+                paramDistParams: {},
+                elements: null,
+              };
+              groups.push(group);
+              groupCounter = 2;
+              wireGroupCard(firstCard, group);
+              setActiveGroup(group.id);
+            } else {
+              createGroup();
+            }
+            return;
+          }
+          const usedIds = new Set();
+          arr.forEach(item => {
+            const id = (item.id && !usedIds.has(item.id)) ? item.id : ('g' + groupCounter++);
+            usedIds.add(id);
+            createGroup({ ...item, id });
+          });
+        }
+
+        if (addGroupBtn) {
+          addGroupBtn.addEventListener('click', () => {
+            createGroup();
+          });
+        }
+        if (removeAllGroupsBtn) {
+          removeAllGroupsBtn.addEventListener('click', () => {
+            if (!groups.length) return;
+            if (!confirm('Remove all groups?')) return;
+            clearGroups();
+            createGroup();
+          });
+        }
+
+        wireStandardGroupCard();
+
+        function onActivated() {
+          refreshFactorBank();
+          refreshHierBank();
+          refreshDistBank();
+        }
+
+        window.__factorConstructorGroups = {
+          save: serialize,
+          load: loadFrom,
+          onActivated,
+          onFactorsRegistryUpdate: () => refreshFactorBank(),
+          onScenariosUpdated: () => refreshFactorBank(),
+          onHierUpdated: () => refreshHierBank(),
+        };
+      })();
+
+      // ——— Export tab ———
+      (function exportTab() {
+        const screen = document.getElementById('screenExport');
+        const totalEl = document.getElementById('exportTotalRows');
+        const summaryEl = document.getElementById('exportGroupSummary');
+        const errorEl = document.getElementById('exportError');
+        const theadEl = document.getElementById('exportPreviewThead');
+        const tbodyEl = document.getElementById('exportPreviewTbody');
+        const btnCsv = document.getElementById('exportBtnCsv');
+        const btnXlsx = document.getElementById('exportBtnXlsx');
+        if (!screen || !totalEl) return;
+
+        function getExportState() {
+          const payload = {};
+          if (typeof collectFactorsState === 'function') payload.factors = collectFactorsState();
+          else payload.factors = { scenarios: [], dateLeft: '2022-01-01', dateRight: '2023-01-01', dateFreq: 'W-MON' };
+          if (window.__factorConstructorHier && typeof window.__factorConstructorHier.save === 'function') {
+            payload.hier = window.__factorConstructorHier.save();
+          }
+          if (window.__factorConstructorGroups && typeof window.__factorConstructorGroups.save === 'function') {
+            payload.groups = window.__factorConstructorGroups.save();
+          }
+          return payload;
+        }
+
+        function escapeHtmlExport(s) {
+          if (s == null) return '';
+          return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function renderStats(data) {
+          if (data.error) {
+            errorEl.textContent = data.error;
+            totalEl.textContent = 'Error loading summary.';
+            summaryEl.innerHTML = '';
+            return;
+          }
+          errorEl.textContent = '';
+          totalEl.textContent = 'Total rows (objects): ' + (data.total_rows != null ? data.total_rows : 0);
+          const summary = data.group_summary || [];
+          if (summary.length === 0) {
+            summaryEl.innerHTML = '<p>No groups defined. Add groups on the Groups tab.</p>';
+            return;
+          }
+          let table = '<table><thead><tr><th>Group</th><th>Factors</th><th>Rows covered</th></tr></thead><tbody>';
+          summary.forEach(function(row) {
+            table += '<tr><td>' + escapeHtmlExport(row.name || '') + '</td><td>' + escapeHtmlExport((row.factors || []).join(', ')) + '</td><td>' + (row.row_count != null ? row.row_count : 0) + '</td></tr>';
+          });
+          table += '</tbody></table>';
+          summaryEl.innerHTML = table;
+        }
+
+        function renderPreviewTable(data) {
+          const cols = data.preview_columns || [];
+          const rows = data.preview_rows || [];
+          theadEl.innerHTML = '';
+          tbodyEl.innerHTML = '';
+          if (cols.length === 0) return;
+          const trHead = document.createElement('tr');
+          cols.forEach(function(c) {
+            const th = document.createElement('th');
+            th.textContent = c;
+            trHead.appendChild(th);
+          });
+          theadEl.appendChild(trHead);
+          rows.forEach(function(r) {
+            const tr = document.createElement('tr');
+            cols.forEach(function(col) {
+              const td = document.createElement('td');
+              const v = r[col];
+              td.textContent = v === undefined || v === null ? '' : (typeof v === 'number' && (v < 1e-3 || v > 1e6) ? String(v) : v);
+              tr.appendChild(td);
+            });
+            tbodyEl.appendChild(tr);
+          });
+        }
+
+        function onActivated() {
+          totalEl.textContent = 'Loading…';
+          summaryEl.innerHTML = '';
+          errorEl.textContent = '';
+          theadEl.innerHTML = '';
+          tbodyEl.innerHTML = '';
+          const state = getExportState();
+          fetch(API_BASE + '/api/export/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: state, max_preview_rows: 5 }),
+          })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+              renderStats(data);
+              renderPreviewTable(data);
+            })
+            .catch(function(e) {
+              errorEl.textContent = 'Request failed: ' + e.message;
+              totalEl.textContent = '—';
+            });
+        }
+
+        function downloadFormat(format) {
+          const state = getExportState();
+          fetch(API_BASE + '/api/export/download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: state, format: format }),
+          })
+            .then(function(res) {
+              if (!res.ok) return res.json().then(function(j) { throw new Error(j.error || res.statusText); });
+              return res.blob();
+            })
+            .then(function(blob) {
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'export.' + (format === 'xlsx' ? 'xlsx' : 'csv');
+              a.click();
+              URL.revokeObjectURL(url);
+            })
+            .catch(function(e) {
+              alert('Download failed: ' + e.message);
+            });
+        }
+
+        if (btnCsv) btnCsv.addEventListener('click', function() { downloadFormat('csv'); });
+        if (btnXlsx) btnXlsx.addEventListener('click', function() { downloadFormat('xlsx'); });
+
+        window.__factorConstructorExport = { onActivated: onActivated };
+      })();
+
+      function getFactorDef(id) {
+        return factorsRegistry.find(f => f.id === id);
+      }
+
+      const FACTOR_HINTS = {
+        constant: { title: 'Constant', desc: 'Same value every period — flat baseline.' },
+        multiplier: { title: 'Multiplier', desc: 'Scales the previous series by a fixed value.' },
+        sales: { title: 'Sales', desc: 'Base demand level with natural variation.' },
+        lineartrend: { title: 'Linear Trend', desc: 'Steady growth or decline over time.' },
+        changepoints: { title: 'Change Points', desc: 'Level shifts at random dates.' },
+        seasonality: { title: 'Seasonality', desc: 'Repeating waves (e.g. summer peaks).' },
+        newtrend: { title: 'New Trend', desc: 'Starts a new trend from current level.' },
+        oos: { title: 'Out of Stock', desc: 'Random periods set to zero (stockouts).' },
+        promo: { title: 'Promo', desc: 'Short spikes for promotions.' },
+        randomzero: { title: 'Random Zero', desc: 'Random zero blocks (e.g. no sales).' },
+        elasticity: { title: 'Elasticity', desc: 'Power curve (e.g. price elasticity).' },
+        noise: { title: 'Noise', desc: 'Adds random jitter to the series.' },
+        mock: { title: 'Mock', desc: 'Placeholder factor for testing.' },
+      };
+
+      // Short date range for hint preview (same Row/compute as main chart, ~12 points)
+      const HINT_PREVIEW_RANGE = { date_left: '2022-01-01', date_right: '2022-03-31', date_freq: 'W-MON' };
+
+      function defaultParamsForFactor(factorId) {
+        const def = getFactorDef(factorId);
+        if (!def || !def.params) return {};
+        const params = {};
+        def.params.forEach(p => { if (p.default !== undefined) params[p.name] = p.default; });
+        return params;
+      }
+
+      const PREVIEW_NEEDS_BASE = ['multiplier', 'noise', 'oos'];
+      function previewPipelineForFactor(factorId) {
+        const def = getFactorDef(factorId);
+        if (!def) return [{ id: factorId, params: {} }];
+        const params = defaultParamsForFactor(factorId);
+        const block = { id: factorId, params };
+        if (PREVIEW_NEEDS_BASE.includes(factorId)) {
+          const salesDef = getFactorDef('sales');
+          const salesParams = salesDef ? defaultParamsForFactor('sales') : {};
+          return [{ id: 'sales', params: salesParams }, block];
+        }
+        return [block];
+      }
+
+      function seriesToSvgPath(series, width, height, padding) {
+        if (!series || series.length === 0) return { d: '', len: 0 };
+        const pad = padding != null ? padding : 6;
+        const n = series.length;
+        const min = Math.min(...series);
+        const max = Math.max(...series);
+        const range = max - min || 1;
+        const xScale = (width - 2 * pad) / Math.max(1, n - 1);
+        const yScale = (height - 2 * pad) / range;
+        const points = series.map((v, i) => {
+          const x = pad + i * xScale;
+          const y = pad + (max - v) * yScale;
+          return `${x.toFixed(2)},${y.toFixed(2)}`;
+        });
+        const d = 'M' + points.join(' L');
+        const len = pathLengthApprox(points);
+        return { d, len };
+      }
+
+      function pathLengthApprox(points) {
+        if (points.length < 2) return 0;
+        let len = 0;
+        for (let i = 1; i < points.length; i++) {
+          const [x0, y0] = points[i - 1].split(',').map(Number);
+          const [x1, y1] = points[i].split(',').map(Number);
+          len += Math.hypot(x1 - x0, y1 - y0);
+        }
+        return len;
+      }
+
+      function renderRowPreviewSvg(series) {
+        const w = 180, h = 36;
+        const viewBox = `0 0 ${w} ${h}`;
+        const { d, len } = seriesToSvgPath(series, w, h, 4);
+        const pathLen = Math.ceil(Math.min(len + 20, 400));
+        return `<svg viewBox="${viewBox}" preserveAspectRatio="none"><path class="row-preview-path" d="${d}" style="stroke-dasharray: ${pathLen}; stroke-dashoffset: ${pathLen};"/></svg>`;
+      }
+
+      let factorHintCloseTimer = null;
+      let factorHintAbort = null;
+      function showFactorHint(bankItem) {
+        const factorId = bankItem.dataset.factorId;
+        const def = getFactorDef(factorId);
+        const hint = FACTOR_HINTS[factorId] || { title: def ? (def.displayName || def.name) : factorId, desc: 'Drag to pipeline to use.' };
+        const pop = document.getElementById('factorHintPopover');
+        const canvasEl = document.getElementById('factorHintCanvas');
+        document.getElementById('factorHintTitle').textContent = hint.title;
+        document.getElementById('factorHintDesc').textContent = hint.desc;
+        canvasEl.innerHTML = '<div class="row-preview-loading">…</div>';
+        const rect = bankItem.getBoundingClientRect();
+        const popWidth = 200;
+        const popHeight = 140;
+        let left = rect.right + 10;
+        let top = rect.top + (rect.height / 2) - (popHeight / 2);
+        if (left + popWidth > window.innerWidth - 16) left = rect.left - popWidth - 10;
+        if (top < 12) top = 12;
+        if (top + popHeight > window.innerHeight - 12) top = window.innerHeight - popHeight - 12;
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+        pop.classList.add('open');
+        clearTimeout(factorHintCloseTimer);
+        factorHintCloseTimer = setTimeout(closeFactorHint, 3200);
+        if (factorHintAbort) factorHintAbort.abort();
+        factorHintAbort = new AbortController();
+        fetch(API_BASE + '/api/compute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            factors: previewPipelineForFactor(factorId),
+            date_left: HINT_PREVIEW_RANGE.date_left,
+            date_right: HINT_PREVIEW_RANGE.date_right,
+            date_freq: HINT_PREVIEW_RANGE.date_freq,
+          }),
+          signal: factorHintAbort.signal,
+        })
+          .then(r => r.json())
+          .then(data => {
+            if (data.error) {
+              canvasEl.innerHTML = '<div class="row-preview-error">Preview unavailable</div>';
+              return;
+            }
+            const series = data.series || [];
+            canvasEl.innerHTML = renderRowPreviewSvg(series);
+          })
+          .catch(() => {
+            canvasEl.innerHTML = '<div class="row-preview-error">Preview unavailable</div>';
+          });
+      }
+      function closeFactorHint() {
+        const pop = document.getElementById('factorHintPopover');
+        pop.classList.remove('open');
+        factorHintCloseTimer = null;
+      }
+      document.getElementById('factorHintPopover').addEventListener('click', e => e.stopPropagation());
+      document.addEventListener('click', () => closeFactorHint());
+      document.getElementById('contextBackdrop').addEventListener('click', closeFactorHint);
+
+      function renderBank() {
+        el.bankList.innerHTML = '';
+        factorsRegistry.forEach(f => {
+          const div = document.createElement('div');
+          div.className = 'bank-item';
+          div.textContent = f.displayName || f.name;
+          div.draggable = true;
+          div.dataset.factorId = f.id;
+          div.title = 'Drag to pipeline · Click for hint';
+          div.addEventListener('dragstart', onBankDragStart);
+          div.addEventListener('dragend', onBankDragEnd);
+          div.addEventListener('click', e => { e.stopPropagation(); if (!bankDragHappened) showFactorHint(div); });
+          el.bankList.appendChild(div);
+        });
+      }
+
+      function renderPipelineFor(scenario) {
+        const pipeline = scenario.pipeline || [];
+        const els = scenario.elements;
+        if (!els || !els.pipelineEl || !els.placeholderEl) return;
+        els.placeholderEl.style.display = pipeline.length ? 'none' : 'inline';
+        const existing = els.pipelineEl.querySelectorAll('.pipeline-block-wrap');
+        existing.forEach(n => n.remove());
+        pipeline.forEach((item, idx) => {
+          const def = getFactorDef(item.id);
+          const wrap = document.createElement('div');
+          wrap.className = 'pipeline-block-wrap';
+          const block = document.createElement('div');
+          block.className = 'pipeline-block';
+          block.dataset.index = String(idx);
+          block.innerHTML = `<span class="handle" title="Drag to reorder">⋮⋮</span><span class="label">${def ? (def.displayName || def.name) : item.id}</span><span class="remove" title="Remove">×</span>`;
+          block.querySelector('.handle').addEventListener('mousedown', e => { e.stopPropagation(); });
+          block.querySelector('.remove').addEventListener('click', e => { e.stopPropagation(); removeBlock(scenario, idx); });
+          block.addEventListener('click', e => {
+            if (!e.target.classList.contains('remove') && !e.target.classList.contains('handle')) {
+              openBlockContext(scenario, idx, block);
+            }
+          });
+          block.draggable = true;
+          block.addEventListener('dragstart', e => onBlockDragStart(e, scenario, idx));
+          block.addEventListener('dragend', onBlockDragEnd);
+          block.addEventListener('dragover', e => onBlockDragOver(e, scenario, idx));
+          block.addEventListener('drop', e => onBlockDrop(e, scenario, idx));
+          block.addEventListener('dragleave', onBlockDragLeave);
+          wrap.appendChild(block);
+          els.pipelineEl.appendChild(wrap);
+        });
+      }
+
+      function onBankDragStart(e) {
+        bankDragHappened = true;
+        dragSource = 'bank';
+        dragScenarioId = null;
+        e.dataTransfer.setData('text/plain', e.target.dataset.factorId);
+        e.dataTransfer.effectAllowed = 'copy';
+        e.target.classList.add('dragging');
+      }
+
+      function onBankDragEnd(e) {
+        e.target.classList.remove('dragging');
+        dragSource = null;
+        dragScenarioId = null;
+        bankDropIndex = null;
+        document.querySelectorAll('.pipeline').forEach(p => p.classList.remove('drag-over'));
+        document.querySelectorAll('.pipeline-block').forEach(b => b.classList.remove('drag-over-before', 'drag-over-after'));
+        setTimeout(() => { bankDragHappened = false; }, 0);
+      }
+
+      function clearBankDropIndicator(pipelineEl) {
+        pipelineEl.querySelectorAll('.pipeline-block').forEach(b => {
+          b.classList.remove('drag-over-before', 'drag-over-after');
+        });
+      }
+
+      function updateBankDropIndicator(pipelineEl, index) {
+        clearBankDropIndicator(pipelineEl);
+        const blocks = pipelineEl.querySelectorAll('.pipeline-block');
+        if (index <= 0 || blocks.length === 0) {
+          if (blocks.length) blocks[0].classList.add('drag-over-before');
+          return;
+        }
+        if (index >= blocks.length) {
+          blocks[blocks.length - 1].classList.add('drag-over-after');
+          return;
+        }
+        blocks[index].classList.add('drag-over-before');
+      }
+
+      function computeBankDropIndex(pipelineEl, clientX, clientY) {
+        const blocks = pipelineEl.querySelectorAll('.pipeline-block');
+        if (blocks.length === 0) return 0;
+        for (let i = 0; i < blocks.length; i++) {
+          const rect = blocks[i].getBoundingClientRect();
+          if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+            const mid = rect.left + rect.width / 2;
+            return clientX < mid ? i : i + 1;
+          }
+        }
+        for (let i = 0; i < blocks.length; i++) {
+          const rect = blocks[i].getBoundingClientRect();
+          if (clientX < rect.left + rect.width / 2) return i;
+        }
+        return blocks.length;
+      }
+
+      function onBlockDragStart(e, scenario, idx) {
+        dragSource = 'pipeline';
+        dragScenarioId = scenario.id;
+        dragBlockIndex = idx;
+        e.dataTransfer.setData('text/plain', JSON.stringify({ index: idx, scenarioId: scenario.id }));
+        e.dataTransfer.effectAllowed = 'move';
+        e.target.classList.add('dragging');
+      }
+
+      function onBlockDragEnd(e) {
+        e.target.classList.remove('dragging');
+        dragSource = null;
+        dragScenarioId = null;
+        dragBlockIndex = null;
+        document.querySelectorAll('.pipeline-block').forEach(b => { b.classList.remove('drag-over-before', 'drag-over-after'); });
+      }
+
+      function onPipelineDragOver(e, scenario) {
+        const els = scenario.elements;
+        if (!els || !els.pipelineEl) return;
+        e.preventDefault();
+        if (dragSource) els.pipelineEl.classList.add('drag-over');
+        e.dataTransfer.dropEffect = dragSource === 'bank' ? 'copy' : 'move';
+        if (dragSource === 'bank') {
+          bankDropIndex = computeBankDropIndex(els.pipelineEl, e.clientX, e.clientY);
+          updateBankDropIndicator(els.pipelineEl, bankDropIndex);
+        }
+      }
+
+      function onPipelineDragLeave(e, scenario) {
+        const els = scenario.elements;
+        if (!els || !els.pipelineEl) return;
+        if (!els.pipelineEl.contains(e.relatedTarget)) {
+          els.pipelineEl.classList.remove('drag-over');
+          if (dragSource === 'bank') {
+            bankDropIndex = null;
+            clearBankDropIndicator(els.pipelineEl);
+          }
+        }
+      }
+
+      function onPipelineDrop(e, scenario) {
+        const els = scenario.elements;
+        if (!els || !els.pipelineEl) return;
+        e.preventDefault();
+        els.pipelineEl.classList.remove('drag-over');
+        clearBankDropIndicator(els.pipelineEl);
+        if (dragSource === 'bank') {
+          const id = e.dataTransfer.getData('text/plain');
+          if (id && getFactorDef(id)) {
+            const def = getFactorDef(id);
+            const params = {};
+            (def.params || []).forEach(p => { if (p.default !== undefined) params[p.name] = p.default; });
+            const pipeline = scenario.pipeline;
+            const insertAt = bankDropIndex != null ? Math.max(0, Math.min(bankDropIndex, pipeline.length)) : pipeline.length;
+            pipeline.splice(insertAt, 0, { id, params });
+            bankDropIndex = null;
+            renderPipelineFor(scenario);
+            computeAndPlotFor(scenario);
+          }
+        }
+      }
+
+      function onBlockDragOver(e, scenario, idx) {
+        const els = scenario.elements;
+        if (!els || !els.pipelineEl) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (dragSource !== 'pipeline' || dragScenarioId !== scenario.id || dragBlockIndex === idx) return;
+        const block = els.pipelineEl.querySelector(`.pipeline-block[data-index="${idx}"]`);
+        if (!block) return;
+        const rect = block.getBoundingClientRect();
+        const mid = rect.left + rect.width / 2;
+        dropPosition = e.clientX < mid ? 'before' : 'after';
+        block.classList.remove('drag-over-before', 'drag-over-after');
+        block.classList.add(dropPosition === 'before' ? 'drag-over-before' : 'drag-over-after');
+        e.dataTransfer.dropEffect = 'move';
+      }
+
+      function onBlockDragLeave(e) {
+        const block = e.target.closest('.pipeline-block');
+        if (block) block.classList.remove('drag-over-before', 'drag-over-after');
+      }
+
+      function onBlockDrop(e, scenario, toIndex) {
+        const els = scenario.elements;
+        if (!els || !els.pipelineEl) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const block = els.pipelineEl.querySelector(`.pipeline-block[data-index="${toIndex}"]`);
+        if (block) block.classList.remove('drag-over-before', 'drag-over-after');
+        if (dragSource !== 'pipeline' || dragScenarioId !== scenario.id || dragBlockIndex == null) return;
+        const from = dragBlockIndex;
+        if (from === toIndex) return;
+        const pipeline = scenario.pipeline;
+        const item = pipeline.splice(from, 1)[0];
+        let insertAt;
+        if (dropPosition === 'before') {
+          insertAt = from < toIndex ? toIndex - 1 : toIndex;
+        } else {
+          insertAt = from < toIndex ? toIndex : toIndex + 1;
+        }
+        pipeline.splice(insertAt, 0, item);
+        renderPipelineFor(scenario);
+        computeAndPlotFor(scenario);
+      }
+
+      function removeBlock(scenario, idx) {
+        scenario.pipeline.splice(idx, 1);
+        renderPipelineFor(scenario);
+        computeAndPlotFor(scenario);
+      }
+
+      function openBlockContext(scenario, idx, blockEl) {
+        editingContext = { scenarioId: scenario.id, blockIndex: idx };
+        const item = scenario.pipeline[idx];
+        const def = getFactorDef(item.id);
+        if (!def) return;
+        el.blockContextTitle.textContent = def.displayName || def.name;
+        el.blockContextBody.innerHTML = '';
+        (def.params || []).forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'param-row';
+          const label = document.createElement('label');
+          label.textContent = p.name + (p.kind === 'required' ? ' *' : '');
+          label.title = p.name;
+          const val = item.params[p.name];
+          const current = val !== undefined ? val : p.default;
+          let input;
+          if (p.type === 'bool' || (typeof current === 'boolean')) {
+            input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = !!current;
+            input.dataset.name = p.name;
+            input.dataset.type = 'boolean';
+          } else if (Array.isArray(current) || (p.name === 'peaks')) {
+            input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = 'july, december';
+            input.value = Array.isArray(current) ? current.join(', ') : (current || '');
+            input.dataset.name = p.name;
+            input.dataset.type = 'array';
+          } else if (typeof current === 'number') {
+            input = document.createElement('input');
+            input.type = 'number';
+            input.step = Number.isInteger(current) ? 1 : 0.01;
+            input.value = current;
+            input.dataset.name = p.name;
+            input.dataset.type = 'number';
+          } else {
+            input = document.createElement('input');
+            input.type = 'text';
+            input.value = current != null ? String(current) : '';
+            input.dataset.name = p.name;
+          }
+          row.appendChild(label);
+          row.appendChild(input);
+          el.blockContextBody.appendChild(row);
+        });
+        el.contextBackdrop.classList.add('open');
+        el.blockContext.classList.add('open');
+        requestAnimationFrame(() => {
+          const rect = blockEl.getBoundingClientRect();
+          const ctxRect = el.blockContext.getBoundingClientRect();
+          let left = rect.left;
+          let top = rect.bottom + 4;
+          if (left + ctxRect.width > window.innerWidth) left = window.innerWidth - ctxRect.width - 8;
+          if (left < 8) left = 8;
+          if (top + ctxRect.height > window.innerHeight - 8) top = rect.top - ctxRect.height - 4;
+          if (top < 8) top = 8;
+          el.blockContext.style.left = left + 'px';
+          el.blockContext.style.top = top + 'px';
+          el.blockContext.style.position = 'fixed';
+        });
+      }
+
+      function closeBlockContext() {
+        el.contextBackdrop.classList.remove('open');
+        el.blockContext.classList.remove('open');
+        editingContext = null;
+      }
+
+      function applyBlockContext() {
+        if (!editingContext) return;
+        const scenario = findScenario(editingContext.scenarioId);
+        if (!scenario) return;
+        const pipeline = scenario.pipeline;
+        const item = pipeline[editingContext.blockIndex];
+        const def = getFactorDef(item.id);
+        const inputs = el.blockContextBody.querySelectorAll('[data-name]');
+        inputs.forEach(inp => {
+          const name = inp.dataset.name;
+          if (inp.dataset.type === 'boolean') {
+            item.params[name] = inp.checked;
+          } else if (inp.dataset.type === 'array') {
+            const raw = inp.value.trim();
+            item.params[name] = raw ? raw.split(',').map(s => s.trim()).filter(Boolean) : [];
+          } else if (inp.dataset.type === 'number') {
+            const n = parseFloat(inp.value);
+            item.params[name] = isNaN(n) ? def.params.find(pp => pp.name === name)?.default : n;
+          } else {
+            item.params[name] = inp.value;
+          }
+        });
+        closeBlockContext();
+        renderPipelineFor(scenario);
+        computeAndPlotFor(scenario);
+      }
+
+      el.contextBackdrop.addEventListener('click', closeBlockContext);
+      el.blockContextApply.addEventListener('click', applyBlockContext);
+
+      function getDateAxisFormat(labels) {
+        if (!labels || labels.length < 2) return 'short';
+        const parse = (s) => {
+          const d = new Date(s);
+          return isNaN(d.getTime()) ? null : d;
+        };
+        const dates = labels.map(parse).filter(Boolean);
+        if (dates.length < 2) return 'short';
+        const min = new Date(Math.min(...dates));
+        const max = new Date(Math.max(...dates));
+        const spanDays = (max - min) / (24 * 60 * 60 * 1000);
+        if (spanDays > 365 * 1.5) return 'year';
+        if (spanDays > 60) return 'month';
+        if (spanDays > 2) return 'day';
+        return 'short';
+      }
+
+      function formatDateLabel(isoString, format) {
+        const d = new Date(isoString);
+        if (isNaN(d.getTime())) return isoString;
+        const y = d.getFullYear();
+        const m = d.getMonth();
+        const day = d.getDate();
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        if (format === 'year') return String(y);
+        if (format === 'month') return months[m] + ' ' + y;
+        if (format === 'day') return months[m] + ' ' + day;
+        return months[m] + ' ' + day;
+      }
+
+      function renderEmptyChartGrid(els) {
+        if (!Chart) {
+          if (els.chartError) {
+            els.chartError.textContent = 'Chart.js not loaded. Open page via http(s) or check network.';
+            els.chartError.style.display = 'block';
+          }
+          return;
+        }
+        // Показываем только сетку, без видимой линии.
+        // Берём 8 фиктивных точек по оси X, а значения делаем NaN — Chart.js нарисует оси и сетку, но не линию.
+        const labels = Array.from({ length: 8 }, (_, i) => `${i + 1}`);
+        const series = new Array(labels.length).fill(NaN);
+        if (!els.chart) {
+          els.chart = new Chart(els.chartCanvas, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'value',
+                data: series,
+                borderColor: '#7c6ef6',
+                backgroundColor: 'rgba(124, 110, 246, 0.1)',
+                fill: true,
+                tension: 0.2,
+              }],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: {
+                  grid: { color: '#2e2e38' },
+                  ticks: {
+                    color: '#9090a0',
+                    maxTicksLimit: 8,
+                  },
+                },
+                y: { grid: { color: '#2e2e38' }, ticks: { color: '#9090a0' } },
+              },
+            },
+          });
+        } else {
+          els.chart.data.labels = labels;
+          els.chart.data.datasets[0].data = series;
+          els.chart.data.datasets[0].label = 'value';
+          // callback не нужен для фиктивных меток — оставляем шкалу как есть
+          if (els.chart.options?.scales?.x?.ticks) {
+            els.chart.options.scales.x.ticks.callback = undefined;
+          }
+          els.chart.update('none');
+        }
+      }
+
+      function computeAndPlotFor(scenario) {
+        const pipeline = scenario.pipeline || [];
+        const els = scenario.elements;
+        if (!els || !els.chartCanvas || !els.chartError) return;
+        if (pipeline.length === 0) {
+          renderEmptyChartGrid(els);
+          els.chartError.style.display = 'none';
+          return;
+        }
+        const payload = {
+          factors: pipeline,
+          date_left: el.dateLeft.value,
+          date_right: el.dateRight.value,
+          date_freq: el.dateFreq.value,
+        };
+        fetch(API_BASE + '/api/compute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+          .then(r => r.json())
+          .then(data => {
+            if (data.error) {
+              els.chartError.textContent = data.error;
+              els.chartError.style.display = 'block';
+              renderEmptyChartGrid(els);
+              return;
+            }
+            if (!Chart) {
+              els.chartError.textContent = 'Chart.js not loaded. Open page via http(s) or check network.';
+              els.chartError.style.display = 'block';
+              return;
+            }
+            els.chartError.style.display = 'none';
+            const labels = data.dates || [];
+            const series = data.series || [];
+            const axisFormat = getDateAxisFormat(labels);
+            const xTicksCallback = (value, index) => {
+              const raw = typeof value === 'number' && labels[value] != null ? labels[value] : (typeof value === 'string' ? value : labels[index]);
+              if (raw == null || raw === '') return '';
+              return formatDateLabel(raw, axisFormat);
+            };
+            if (!els.chart) {
+              els.chart = new Chart(els.chartCanvas, {
+                type: 'line',
+                data: {
+                  labels,
+                  datasets: [{ label: data.column_name || 'value', data: series, borderColor: '#7c6ef6', backgroundColor: 'rgba(124, 110, 246, 0.1)', fill: true, tension: 0.2 }],
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: { legend: { display: false } },
+                  scales: {
+                    x: {
+                      grid: { color: '#2e2e38' },
+                      ticks: {
+                        color: '#9090a0',
+                        maxTicksLimit: 12,
+                        callback: xTicksCallback,
+                      },
+                    },
+                    y: { grid: { color: '#2e2e38' }, ticks: { color: '#9090a0' } },
+                  },
+                },
+              });
+            } else {
+              els.chart.data.labels = labels;
+              els.chart.data.datasets[0].data = series;
+              els.chart.data.datasets[0].label = data.column_name || 'value';
+              els.chart.options.scales.x.ticks.callback = xTicksCallback;
+              els.chart.update('none');
+            }
+          })
+          .catch(err => {
+            els.chartError.textContent = 'Request failed: ' + err.message;
+            els.chartError.style.display = 'block';
+            renderEmptyChartGrid(els);
+          });
+      }
+
+      function recomputeAllScenarios() {
+        factorScenarios.forEach(s => computeAndPlotFor(s));
+      }
+
+      el.dateLeft.addEventListener('change', recomputeAllScenarios);
+      el.dateRight.addEventListener('change', recomputeAllScenarios);
+      el.dateFreq.addEventListener('change', recomputeAllScenarios);
+
+      function collectFactorsState() {
+        return {
+          scenarios: factorScenarios.map(s => ({
+            id: s.id,
+            name: s.name,
+            description: s.description,
+            pipeline: s.pipeline,
+          })),
+          dateLeft: el.dateLeft?.value ?? '',
+          dateRight: el.dateRight?.value ?? '',
+          dateFreq: el.dateFreq?.value ?? '',
+        };
+      }
+
+      function applyFactorsState(data) {
+        if (!data) return;
+        factorScenarios = [];
+        scenarioCounter = 0;
+        if (el.factorList) {
+          const existingCards = Array.from(el.factorList.querySelectorAll('.factor-card'));
+          existingCards.forEach(card => {
+            card.remove();
+          });
+        }
+        if (Array.isArray(data.scenarios) && data.scenarios.length) {
+          data.scenarios.forEach((s, index) => {
+            const id = s.id || ('s' + (index + 1));
+            const scenario = {
+              id,
+              name: s.name || `Factor ${index + 1}`,
+              description: s.description || '',
+              pipeline: Array.isArray(s.pipeline) ? s.pipeline : [],
+              elements: null,
+            };
+            factorScenarios.push(scenario);
+            scenarioCounter = Math.max(scenarioCounter, index + 1);
+            const card = createScenarioCard(scenario);
+            if (el.factorList) el.factorList.appendChild(card);
+          });
+        } else if (data) {
+          const id = 's1';
+          const scenario = {
+            id,
+            name: 'Factor 1',
+            description: '',
+            pipeline: Array.isArray(data.pipeline) ? data.pipeline : [],
+            elements: null,
+          };
+          factorScenarios.push(scenario);
+          scenarioCounter = 1;
+          const card = createScenarioCard(scenario);
+          if (el.factorList) el.factorList.appendChild(card);
+        }
+        if (el.dateLeft && data.dateLeft != null) el.dateLeft.value = data.dateLeft;
+        if (el.dateRight && data.dateRight != null) el.dateRight.value = data.dateRight;
+        if (el.dateFreq && data.dateFreq != null) el.dateFreq.value = data.dateFreq;
+        factorScenarios.forEach(s => renderPipelineFor(s));
+        recomputeAllScenarios();
+      }
+
+      fetch(API_BASE + '/api/factors')
+        .then(r => r.json())
+        .then(data => {
+          factorsRegistry = data;
+          renderBank();
+          if (window.__factorConstructorGroups && typeof window.__factorConstructorGroups.onFactorsRegistryUpdate === 'function') {
+            window.__factorConstructorGroups.onFactorsRegistryUpdate();
+          }
+          if (loadTabState) {
+            // Try to restore state for factors tab (and other tabs) from backend
+            loadTabState('factors');
+          } else {
+            const firstScenario = factorScenarios[0];
+            if (firstScenario && firstScenario.pipeline.length === 0) {
+              const salesDef = factorsRegistry.find(f => f.id === 'sales');
+              if (salesDef) {
+                const params = {};
+                (salesDef.params || []).forEach(p => { if (p.default !== undefined) params[p.name] = p.default; });
+                firstScenario.pipeline.push({ id: 'sales', params });
+              }
+              renderPipelineFor(firstScenario);
+            }
+            recomputeAllScenarios();
+          }
+        })
+        .catch(err => {
+          console.error('Could not load factors. Is the server running on ' + API_BASE + '?', err);
+        });
+
+      saveCurrentTabState = function(tab) {
+        try {
+          const payload = {};
+          // Always include factors state
+          payload.factors = collectFactorsState();
+          // Include hier/groups when available
+          if (window.__factorConstructorHier && typeof window.__factorConstructorHier.save === 'function') {
+            payload.hier = window.__factorConstructorHier.save();
+          }
+          if (window.__factorConstructorGroups && typeof window.__factorConstructorGroups.save === 'function') {
+            payload.groups = window.__factorConstructorGroups.save();
+          }
+          fetch(STATE_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }).catch(e => console.warn('State save failed', e));
+        } catch (e) { console.warn('State save failed', e); }
+      };
+
+      loadTabState = function(tab) {
+        fetch(STATE_API_URL, { method: 'GET' })
+          .then(r => r.ok ? r.json() : null)
+          .then(json => {
+            if (!json) return;
+            const state = (json.state !== undefined ? json.state : json) || {};
+            if (tab === 'factors' && state.factors) {
+              applyFactorsState(state.factors);
+            } else if (tab === 'hier' && state.hier && window.__factorConstructorHier && typeof window.__factorConstructorHier.load === 'function') {
+              window.__factorConstructorHier.load(state.hier);
+            } else if (tab === 'groups' && window.__factorConstructorGroups && typeof window.__factorConstructorGroups.load === 'function') {
+              window.__factorConstructorGroups.load(state && state.groups !== undefined ? state.groups : null);
+            }
+          })
+          .catch(e => { console.warn('State load failed', e); });
+      };
+
+      // ——— Hierarchy editor (Hier tab) ———
+      (function hierEditor() {
+        const g = id => document.getElementById(id);
+        const hierG = (function() {
+          const cache = {};
+          return function(id) {
+            if (!(id in cache)) cache[id] = document.getElementById(id);
+            return cache[id];
+          };
+        })();
+        let idCounter = 1000;
+        function nextId() { return 'n' + (++idCounter); }
+        function nextHierarchyId() { return 'h' + (++idCounter); }
+        function round2(x) { const n = Number(x); return isNaN(n) ? x : Math.round(n * 100) / 100; }
+        function createNode(name, weight, children) {
+          return { id: nextId(), name: name || 'Node', weight: weight == null ? 1 : weight, children: children || [] };
+        }
+        function defaultTree() {
+          return [
+            createNode('Food', 0.7, [createNode('Ice cream', 0.5, []), createNode('Drinks', 0.5, [])]),
+            createNode('Non-food', 0.3, [createNode('Bags', 1, [])])
+          ];
+        }
+        function defaultTreeStores() {
+          return [
+            createNode('Center', 1/3, [createNode('Moscow', 1/3, []), createNode('Tver', 1/3, []), createNode('NN', 1/3, [])]),
+            createNode('South', 1/3, [createNode('Sochi', 0.5, []), createNode('Krasnodar', 0.5, [])]),
+            createNode('North', 1/3, [createNode('SPb', 1/3, []), createNode('Vologda', 1/3, []), createNode('Petrozavodsk', 1/3, [])])
+          ];
+        }
+        function getDefaultTreeForName(name) {
+          return (name === 'Stores') ? defaultTreeStores() : defaultTree();
+        }
+        function createHierarchy(name, n, children) {
+          return { id: nextHierarchyId(), name: name || 'New', n: n == null ? '' : n, children: children || getDefaultTreeForName(name || '') };
+        }
+        function ensureIds(nodes) {
+          nodes.forEach(n => { if (!n.id) n.id = nextId(); if (n.children && n.children.length) ensureIds(n.children); });
+        }
+        let hierarchies = [createHierarchy('Products', '', defaultTree()), createHierarchy('Stores', '', defaultTreeStores())];
+        let activeId = hierarchies[0].id;
+        let _dragPayload = null;
+        let _lastDropTarget = null;
+        function getActiveHierarchy() { return hierarchies.find(h => h.id === activeId) || hierarchies[0]; }
+        function setActiveHierarchy(id) {
+          if (hierarchies.some(h => h.id === id)) { activeId = id; syncNInput(); renderTabs(); render(); }
+        }
+        function addHierarchy() {
+          const h = createHierarchy('New', '', defaultTree());
+          hierarchies.push(h); activeId = h.id; syncNInput(); renderTabs(); render();
+        }
+        function removeHierarchy(id) {
+          if (hierarchies.length <= 1) return;
+          const idx = hierarchies.findIndex(h => h.id === id);
+          if (idx < 0) return;
+          hierarchies.splice(idx, 1);
+          if (activeId === id) { activeId = hierarchies[Math.max(0, idx - 1)].id; syncNInput(); }
+          renderTabs(); render();
+        }
+        function syncNInput() {
+          const h = getActiveHierarchy();
+          const nEl = hierG('hierGlobalN'); if (nEl) nEl.value = h.n === '' || h.n == null ? '' : String(h.n);
+          const nameEl = hierG('hierHierarchyName'); if (nameEl) nameEl.value = h.name || '';
+        }
+        function getSortBy() { const sel = hierG('hierSortBy'); return (sel && sel.value) ? sel.value : 'name'; }
+        function weightSum(nodes) { return nodes.reduce((s, c) => s + (Number(c.weight) || 0), 0); }
+        function sortSiblings(nodes, byCount) {
+          if (!nodes || nodes.length <= 1) return;
+          const N = getGlobalN();
+          const children = getActiveHierarchy().children;
+          if (byCount && N != null && N > 0) {
+            assignCountsToLeaves(children, N);
+            nodes.sort((a, b) => (subtreeCount(b) || 0) - (subtreeCount(a) || 0));
+          } else {
+            nodes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'en'));
+          }
+          nodes.forEach(n => { if (n.children && n.children.length > 1) sortSiblings(n.children, byCount); });
+        }
+        function getGlobalN() {
+          const h = getActiveHierarchy();
+          const raw = (h.n !== undefined && h.n !== null) ? String(h.n).trim() : '';
+          if (raw === '') return null;
+          const num = parseInt(raw, 10);
+          return isNaN(num) || num < 0 ? null : num;
+        }
+        function normalizeWeights(nodes) {
+          const sum = nodes.reduce((s, c) => s + (Number(c.weight) || 0), 0);
+          if (sum <= 0) return nodes.map(() => 1 / nodes.length);
+          return nodes.map(c => (Number(c.weight) || 0) / sum);
+        }
+        function applyUniformWeights(children) {
+          if (!children || children.length === 0) return;
+          const w = 1 / children.length;
+          children.forEach(n => { n.weight = w; if (n.children && n.children.length > 0) applyUniformWeights(n.children); });
+        }
+        function collectLeavesWithShare(nodes, parentNormWeight) {
+          const norms = normalizeWeights(nodes);
+          const out = [];
+          nodes.forEach((node, i) => {
+            const w = parentNormWeight * norms[i];
+            if (!node.children || node.children.length === 0) out.push({ node, share: w });
+            else out.push(...collectLeavesWithShare(node.children, w));
+          });
+          return out;
+        }
+        function assignCountsToLeaves(children, N) {
+          const leaves = collectLeavesWithShare(children, 1);
+          const sumShare = leaves.reduce((s, l) => s + l.share, 0);
+          const scale = sumShare > 0 ? 1 / sumShare : 0;
+          const exact = leaves.map(l => (l.share * scale) * N);
+          const counts = exact.map(x => Math.floor(x));
+          let remainder = N - counts.reduce((a, b) => a + b, 0);
+          const frac = exact.map((x, i) => ({ i, f: x - counts[i] })).sort((a, b) => b.f - a.f);
+          for (let r = 0; r < remainder; r++) counts[frac[r].i]++;
+          leaves.forEach((l, i) => { l.node._count = counts[i]; });
+          return leaves;
+        }
+        function subtreeCount(node) {
+          if (!node.children || node.children.length === 0) return node._count || 0;
+          return node.children.reduce((s, c) => s + subtreeCount(c), 0);
+        }
+        function getNodeDisplayCount(node) {
+          if (!node.children || node.children.length === 0) return node._count != null ? node._count : '—';
+          return subtreeCount(node);
+        }
+        function normalizeLevel(siblings) {
+          const sum = weightSum(siblings);
+          if (sum <= 0) return;
+          siblings.forEach(n => { n.weight = (Number(n.weight) || 0) / sum; });
+          render();
+        }
+        function findNodeAndParent(children, nodeId, parentId) {
+          parentId = parentId || 'root';
+          for (let i = 0; i < children.length; i++) {
+            if (children[i].id === nodeId) return { parentArr: children, index: i, parentId: parentId };
+            if (children[i].children && children[i].children.length) {
+              const r = findNodeAndParent(children[i].children, nodeId, children[i].id);
+              if (r) return r;
+            }
+          }
+          return null;
+        }
+        function getParentArrByParentId(parentId) {
+          const rootChildren = getActiveHierarchy().children;
+          if (parentId === 'root') return rootChildren;
+          const node = findNodeById(rootChildren, parentId);
+          return node ? (node.children || []) : null;
+        }
+        function findNodeById(children, id) {
+          for (let i = 0; i < children.length; i++) {
+            if (children[i].id === id) return children[i];
+            if (children[i].children && children[i].children.length) {
+              const r = findNodeById(children[i].children, id);
+              if (r) return r;
+            }
+          }
+          return null;
+        }
+        function moveNode(dragNodeId, dragParentId, targetParentId, targetIdx) {
+          const rootChildren = getActiveHierarchy().children;
+          const found = findNodeAndParent(rootChildren, dragNodeId, 'root');
+          const targetParentArr = getParentArrByParentId(targetParentId);
+          if (!found || !targetParentArr || found.parentId !== dragParentId || found.parentArr !== targetParentArr) return;
+          const fromIdx = found.index;
+          if (fromIdx === targetIdx) return;
+          const node = targetParentArr.splice(fromIdx, 1)[0];
+          const insertIdx = targetIdx > fromIdx ? targetIdx - 1 : targetIdx;
+          targetParentArr.splice(insertIdx, 0, node);
+          render();
+        }
+        function renderNode(node, depth, parentArr, idx, parentId) {
+          parentId = parentId || 'root';
+          const div = document.createElement('div');
+          div.className = 'hier-node';
+          div.dataset.id = node.id;
+          div.dataset.parentId = parentId;
+          div.dataset.idx = idx;
+          const handle = document.createElement('span');
+          handle.className = 'hier-drag-handle';
+          handle.title = 'Drag to reorder';
+          handle.textContent = '\u22EE\u22EE';
+          handle.draggable = true;
+          handle.addEventListener('dragstart', function(e) {
+            _dragPayload = { nodeId: node.id, parentId: parentId };
+            e.dataTransfer.setData('text/plain', JSON.stringify(_dragPayload));
+            e.dataTransfer.effectAllowed = 'move';
+            div.classList.add('dragging');
+          });
+          handle.addEventListener('dragend', function() {
+            _dragPayload = null;
+            div.classList.remove('dragging');
+            if (_lastDropTarget) { _lastDropTarget.classList.remove('drop-target'); _lastDropTarget = null; }
+          });
+          div.appendChild(handle);
+          const indent = document.createElement('span');
+          indent.style.width = (depth * 16) + 'px';
+          indent.style.display = 'inline-block';
+          div.appendChild(indent);
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.className = 'name';
+          nameInput.value = node.name;
+          nameInput.placeholder = 'Name';
+          nameInput.addEventListener('input', () => { node.name = nameInput.value; });
+          div.appendChild(nameInput);
+          const sumHere = weightSum(parentArr);
+          if (Math.abs(sumHere - 1) >= 1e-6) div.classList.add('err-weight');
+          const weightInput = document.createElement('input');
+          weightInput.type = 'number';
+          weightInput.className = 'weight';
+          weightInput.step = 'any';
+          weightInput.min = '0';
+          weightInput.value = round2(node.weight);
+          weightInput.addEventListener('input', () => { const v = parseFloat(weightInput.value); node.weight = isNaN(v) ? 0 : v; render(); });
+          div.appendChild(weightInput);
+          const countSpan = document.createElement('span');
+          countSpan.className = 'count';
+          const N = getGlobalN();
+          if (N != null && N > 0) {
+            countSpan.textContent = '\u2192 ' + getNodeDisplayCount(node);
+          } else {
+            countSpan.textContent = (node.weight != null && node.weight !== '') ? round2(node.weight) : '';
+          }
+          div.appendChild(countSpan);
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '4px';
+          actions.style.flexWrap = 'wrap';
+          const addChild = document.createElement('button');
+          addChild.type = 'button';
+          addChild.className = 'hier-btn';
+          addChild.textContent = '+ child';
+          addChild.addEventListener('click', () => { if (!node.children) node.children = []; node.children.push(createNode('', 1, [])); render(); });
+          const addSibling = document.createElement('button');
+          addSibling.type = 'button';
+          addSibling.className = 'hier-btn';
+          addSibling.textContent = '+ sib';
+          addSibling.addEventListener('click', () => { parentArr.splice(idx + 1, 0, createNode('', 1, [])); render(); });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'hier-btn danger';
+          delBtn.textContent = '\u2212';
+          delBtn.addEventListener('click', () => { parentArr.splice(idx, 1); render(); });
+          actions.appendChild(addChild);
+          actions.appendChild(addSibling);
+          actions.appendChild(delBtn);
+          div.appendChild(actions);
+          if (node.children && node.children.length > 0) {
+            const childWrap = document.createElement('div');
+            childWrap.className = 'hier-children';
+            const sumChild = weightSum(node.children);
+            const childWeightOk = Math.abs(sumChild - 1) < 1e-6;
+            node.children.forEach((ch, i) => childWrap.appendChild(renderNode(ch, depth + 1, node.children, i, node.id)));
+            const sumRow = document.createElement('div');
+            sumRow.className = 'hier-weight-sum ' + (childWeightOk ? 'ok' : 'err');
+            sumRow.textContent = 'Sum: ' + sumChild.toFixed(2) + (childWeightOk ? '' : ' (must be 1) ');
+            const normBtn = document.createElement('button');
+            normBtn.type = 'button';
+            normBtn.className = 'hier-btn small';
+            normBtn.textContent = 'Norm';
+            normBtn.addEventListener('click', () => normalizeLevel(node.children));
+            sumRow.appendChild(normBtn);
+            childWrap.appendChild(sumRow);
+            div.appendChild(childWrap);
+          }
+          return div;
+        }
+        function render() {
+          const root = hierG('hierTreeRoot');
+          if (!root) return;
+          root.innerHTML = '';
+          const children = getActiveHierarchy().children;
+          const N = getGlobalN();
+          if (N != null && N > 0) assignCountsToLeaves(children, N);
+          children.forEach((node, i) => root.appendChild(renderNode(node, 0, children, i, 'root')));
+          const rootSum = weightSum(children);
+          const rootOk = Math.abs(rootSum - 1) < 1e-6;
+          const sumRow = document.createElement('div');
+          sumRow.className = 'hier-weight-sum ' + (rootOk ? 'ok' : 'err');
+          sumRow.style.marginTop = '8px';
+          sumRow.style.paddingTop = '8px';
+          sumRow.style.borderTop = '1px solid var(--border)';
+          sumRow.textContent = 'Root sum: ' + rootSum.toFixed(2) + (rootOk ? '' : ' (must be 1)');
+          const normBtn = document.createElement('button');
+          normBtn.type = 'button';
+          normBtn.className = 'hier-btn small';
+          normBtn.textContent = 'Norm';
+          normBtn.style.marginLeft = '8px';
+          normBtn.addEventListener('click', () => normalizeLevel(children));
+          sumRow.appendChild(normBtn);
+          root.appendChild(sumRow);
+        }
+        function renderTabs() {
+          const row = hierG('hierTabsRow');
+          if (!row) return;
+          row.innerHTML = '';
+          hierarchies.forEach(h => {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'hier-tab' + (h.id === activeId ? ' active' : '');
+            tab.addEventListener('click', function(e) {
+              if (e.target.classList.contains('tab-close')) return;
+              setActiveHierarchy(h.id);
+            });
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = h.name;
+            tab.appendChild(nameSpan);
+            const close = document.createElement('span');
+            close.className = 'tab-close';
+            close.textContent = '\u00D7';
+            if (hierarchies.length <= 1) close.style.display = 'none';
+            close.addEventListener('click', function(e) { e.stopPropagation(); removeHierarchy(h.id); });
+            tab.appendChild(close);
+            row.appendChild(tab);
+          });
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'hier-btn';
+          addBtn.textContent = '+ Add';
+          addBtn.addEventListener('click', addHierarchy);
+          row.appendChild(addBtn);
+          updateProportionVisibility();
+          updateProportionLabel();
+          updateGlobalHint();
+          if (window.__factorConstructorGroups && typeof window.__factorConstructorGroups.onHierUpdated === 'function') {
+            window.__factorConstructorGroups.onHierUpdated();
+          }
+        }
+        const treeRootEl = hierG('hierTreeRoot');
+        if (treeRootEl) {
+          treeRootEl.addEventListener('dragover', function(e) {
+            const row = e.target.closest('.hier-node');
+            if (!row) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            if (_lastDropTarget) { _lastDropTarget.classList.remove('drop-target'); _lastDropTarget = null; }
+            if (!row.classList.contains('dragging')) { row.classList.add('drop-target'); _lastDropTarget = row; }
+          });
+          treeRootEl.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            let row = treeRootEl.querySelector('.hier-node.drop-target');
+            if (!row) row = e.target.closest('.hier-node');
+            if (!row) return;
+            row.classList.remove('drop-target');
+            _lastDropTarget = null;
+            let data = null;
+            try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (_) {}
+            if (!data && _dragPayload) data = _dragPayload;
+            if (!data || !data.nodeId || data.parentId !== row.dataset.parentId) return;
+            if (row.dataset.id === data.nodeId) return;
+            const targetIdx = parseInt(row.dataset.idx, 10);
+            if (isNaN(targetIdx)) return;
+            moveNode(data.nodeId, data.parentId, row.dataset.parentId, targetIdx);
+          });
+        }
+        hierG('hierHierarchyName') && hierG('hierHierarchyName').addEventListener('input', function() { getActiveHierarchy().name = this.value.trim() || 'New'; renderTabs(); });
+        hierG('hierGlobalN') && hierG('hierGlobalN').addEventListener('input', function() {
+          const h = getActiveHierarchy();
+          const raw = this.value.trim();
+          h.n = raw === '' ? '' : (isNaN(parseInt(raw, 10)) ? h.n : raw);
+          render();
+          updateGlobalHint();
+        });
+        hierG('hierSortBy') && hierG('hierSortBy').addEventListener('change', function() { sortSiblings(getActiveHierarchy().children, getSortBy() === 'count'); render(); });
+        hierG('hierBtnAddRoot') && hierG('hierBtnAddRoot').addEventListener('click', () => { getActiveHierarchy().children.unshift(createNode('', 1, [])); render(); });
+        hierG('hierBtnUniform') && hierG('hierBtnUniform').addEventListener('click', () => { const children = getActiveHierarchy().children; if (children && children.length) { applyUniformWeights(children); render(); } });
+        function cleanForExport(nodes) {
+          return nodes.map(n => ({ id: n.id, name: n.name, weight: n.weight, children: (n.children && n.children.length) ? cleanForExport(n.children) : [] }));
+        }
+        hierG('hierBtnExport') && hierG('hierBtnExport').addEventListener('click', () => {
+          const h = getActiveHierarchy();
+          const payload = { name: h.name, n: h.n === '' || h.n == null ? null : getGlobalN(), tree: cleanForExport(h.children), exportedAt: new Date().toISOString() };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = (h.name || 'hierarchy').replace(/[^\w\u0400-\u04FF-]/g, '_') + '.json';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+        function getGlobalTotalRows() { const el = hierG('hierGlobalTotalRows'); if (!el) return null; const raw = (el.value || '').trim(); if (raw === '') return null; const num = parseInt(raw, 10); return isNaN(num) || num < 1 ? null : num; }
+        function getProportion() { const el = hierG('hierProportionSlider'); return el ? parseFloat(el.value) || 0.5 : 0.5; }
+        function computeNFromTotalAndProportion(total, k, proportion) {
+          if (k === 1) return [total];
+          if (k === 2) { const p = proportion; const N1 = Math.max(1, Math.round(Math.pow(total, p))); const N2 = Math.max(1, Math.round(total / N1)); return [N1, N2]; }
+          const nEach = Math.max(1, Math.round(Math.pow(total, 1 / k)));
+          const ns = Array(k).fill(nEach);
+          let product = ns.reduce((a, b) => a * b, 1);
+          let idx = 0;
+          while (product < total && idx < k) { ns[idx]++; product = ns.reduce((a, b) => a * b, 1); idx = (idx + 1) % k; }
+          while (product > total && idx < k && ns[idx] > 1) { ns[idx]--; product = ns.reduce((a, b) => a * b, 1); idx = (idx + 1) % k; }
+          return ns;
+        }
+        function applyGlobalTotalToHierarchies() {
+          const total = getGlobalTotalRows();
+          const k = hierarchies.length;
+          if (total == null || k === 0) return;
+          const proportion = getProportion();
+          const ns = computeNFromTotalAndProportion(total, k, proportion);
+          hierarchies.forEach((h, i) => { h.n = ns[i] != null ? String(ns[i]) : ''; });
+          syncNInput();
+          render();
+        }
+        function updateGlobalHint() {
+          const hintEl = hierG('hierGlobalTotalHint');
+          if (!hintEl) return;
+          const ns = hierarchies.map(h => { const raw = (h.n !== undefined && h.n !== null) ? String(h.n).trim() : ''; const n = parseInt(raw, 10); return isNaN(n) || n < 0 ? 0 : n; });
+          const product = ns.reduce((a, b) => a * b, 1);
+          hintEl.textContent = ns.every(n => n > 0) ? ns.join(' \u00D7 ') + ' = ' + product + ' rows' : 'Set N in tabs or total above.';
+        }
+        function updateProportionVisibility() { const row = hierG('hierProportionRow'); if (row) row.style.display = hierarchies.length === 2 ? 'flex' : 'none'; }
+        function updateProportionLabel() { const valEl = hierG('hierProportionValue'); if (valEl) valEl.textContent = Math.round(getProportion() * 100) + '% : ' + Math.round((1 - getProportion()) * 100) + '%'; }
+        function applyGlobalPayload(data) {
+          if (!data || !Array.isArray(data.hierarchies) || data.hierarchies.length === 0) return false;
+          hierarchies = data.hierarchies.map(item => {
+            const children = item.tree || item.children || [];
+            ensureIds(children);
+            return { id: item.id || nextHierarchyId(), name: item.name != null ? item.name : 'New', n: item.n != null ? String(item.n) : '', children: children };
+          });
+          activeId = hierarchies[0].id;
+          const totalEl = hierG('hierGlobalTotalRows'); if (totalEl && data.globalTotalRows != null) totalEl.value = String(data.globalTotalRows);
+          const proportionEl = hierG('hierProportionSlider'); if (proportionEl && data.proportion != null && hierarchies.length === 2) proportionEl.value = String(Math.max(0.05, Math.min(0.95, data.proportion)));
+          updateProportionVisibility();
+          updateProportionLabel();
+          updateGlobalHint();
+          renderTabs();
+          syncNInput();
+          render();
+          return true;
+        }
+        function getGlobalExportPayload() {
+          const total = getGlobalTotalRows();
+          return { globalTotalRows: total != null ? total : null, proportion: hierarchies.length === 2 ? getProportion() : null, hierarchies: hierarchies.map(h => ({ id: h.id, name: h.name, n: h.n === '' || h.n == null ? null : (parseInt(String(h.n), 10) || null), tree: cleanForExport(h.children) })), exportedAt: new Date().toISOString() };
+        }
+        hierG('hierExportDropdownTrigger') && hierG('hierExportDropdownTrigger').addEventListener('click', function(e) { e.stopPropagation(); hierG('hierExportDropdown').classList.toggle('open'); });
+        document.querySelectorAll('#hierExportDropdown .export-dropdown-menu [data-action]').forEach(btn => {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const payload = getGlobalExportPayload();
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            if (btn.dataset.action === 'download') {
+              const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hierarchies_all.json'; a.click(); URL.revokeObjectURL(a.href);
+            } else { const url = URL.createObjectURL(blob); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+            hierG('hierExportDropdown').classList.remove('open');
+          });
+        });
+        document.addEventListener('click', () => hierG('hierExportDropdown') && hierG('hierExportDropdown').classList.remove('open'));
+        hierG('hierGlobalTotalRows') && hierG('hierGlobalTotalRows').addEventListener('input', function() { applyGlobalTotalToHierarchies(); updateGlobalHint(); });
+        hierG('hierProportionSlider') && hierG('hierProportionSlider').addEventListener('input', function() { updateProportionLabel(); applyGlobalTotalToHierarchies(); updateGlobalHint(); });
+        hierG('hierBtnImport') && hierG('hierBtnImport').addEventListener('click', () => hierG('hierFileInput') && hierG('hierFileInput').click());
+        hierG('hierFileInput') && hierG('hierFileInput').addEventListener('change', function() {
+          const f = this.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const data = JSON.parse(r.result);
+              const h = getActiveHierarchy();
+              if (data.name != null) h.name = data.name;
+              if (data.n != null) h.n = String(data.n); else h.n = '';
+              h.children = Array.isArray(data.tree) ? data.tree : (data.children || []);
+              if (h.children.length === 0) h.children = [createNode('Node', 1, [])];
+              ensureIds(h.children);
+              syncNInput();
+              renderTabs();
+              render();
+            } catch (e) { alert('Error: ' + e.message); }
+          };
+          r.readAsText(f);
+          this.value = '';
+        });
+        hierG('hierBtnImportAll') && hierG('hierBtnImportAll').addEventListener('click', () => hierG('hierFileInputAll') && hierG('hierFileInputAll').click());
+        hierG('hierFileInputAll') && hierG('hierFileInputAll').addEventListener('change', function() {
+          const f = this.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = function() {
+            try {
+              if (applyGlobalPayload(JSON.parse(r.result))) { } else { alert('No hierarchies array in file.'); }
+            } catch (e) { alert('Error: ' + e.message); }
+            this.value = '';
+          }.bind(this);
+          r.readAsText(f);
+        });
+        hierG('hierBtnGenerateFromPrompt') && hierG('hierBtnGenerateFromPrompt').addEventListener('click', function() {
+          const prompt = (hierG('hierHierarchyPromptInput') || {}).value || '';
+          this.disabled = true;
+          const statusEl = hierG('hierPromptStatus');
+          if (statusEl) statusEl.textContent = 'Generating…';
+          setTimeout(() => {
+            const hasStores = /store|region|city|center|south|north|moscow|sochi/i.test(prompt || '');
+            const payload = hasStores ? { globalTotalRows: 1000, proportion: 0.5, hierarchies: [
+              { id: 'h1', name: 'Products', n: 32, tree: [{ id: 'n1', name: 'Food', weight: 0.7, children: [{ id: 'n2', name: 'Ice cream', weight: 0.5, children: [] }, { id: 'n3', name: 'Drinks', weight: 0.5, children: [] }]}, { id: 'n4', name: 'Non-food', weight: 0.3, children: [{ id: 'n5', name: 'Bags', weight: 1, children: [] }]}]},
+              { id: 'h2', name: 'Stores', n: 31, tree: [{ id: 'n6', name: 'Center', weight: 0.5, children: [{ id: 'n7', name: 'Moscow', weight: 0.5, children: [] }, { id: 'n8', name: 'Tver', weight: 0.5, children: [] }]}, { id: 'n9', name: 'South', weight: 0.5, children: [{ id: 'n10', name: 'Sochi', weight: 0.5, children: [] }, { id: 'n11', name: 'Krasnodar', weight: 0.5, children: [] }]}]}
+            ]} : { globalTotalRows: 1000, hierarchies: [{ id: 'h1', name: 'Categories', n: 50, tree: [{ id: 'n1', name: 'Group A', weight: 0.6, children: [{ id: 'n2', name: 'Sub 1', weight: 0.5, children: [] }, { id: 'n3', name: 'Sub 2', weight: 0.5, children: [] }]}, { id: 'n4', name: 'Group B', weight: 0.4, children: [{ id: 'n5', name: 'Sub 3', weight: 1, children: [] }]}]}]};
+            applyGlobalPayload(payload);
+            this.disabled = false;
+            if (statusEl) statusEl.textContent = 'Done.';
+          }, 800);
+        });
+        document.querySelectorAll('#screenHier .hier-collapsible').forEach(block => {
+          const header = block.querySelector('.hier-collapsible-header');
+          if (header) header.addEventListener('click', () => block.classList.toggle('collapsed'));
+        });
+        window.__factorConstructorHier = { save: getGlobalExportPayload, load: applyGlobalPayload };
+        renderTabs();
+        syncNInput();
+        render();
+      })();
+    })();
+  </script>
+</body>
+</html>
