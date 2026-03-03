@@ -129,7 +129,7 @@ class Promo(Factor):
             # Apply promo value to the period
             values[start_idx:end_idx + 1] = self.promo_value
         
-        return values
+        return np.round(values, 3)
 
     def feature_view(self):
         """

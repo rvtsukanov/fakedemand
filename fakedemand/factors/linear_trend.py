@@ -28,7 +28,7 @@ class LinearTrend(Factor):
         sign = -1 if self.descend else 1
         k = sign * 2 * self.delta / self.num_points
         b = 1 + -1 * sign * self.delta
-        return k * np.arange(0, self.num_points) + b
+        return np.round(k * np.arange(0, self.num_points) + b, 3)
 
     def feature_view(self):
         label = 'DOWN' if self.descend else 'UP'

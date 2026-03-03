@@ -14,4 +14,4 @@ class NewTrend(Factor):
         super().__init__()
 
     def build_own_values(self):
-        return np.linspace(0, self.num_points)
+        return np.round(np.linspace(0, self.num_points), 3)

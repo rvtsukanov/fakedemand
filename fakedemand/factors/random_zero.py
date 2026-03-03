@@ -122,5 +122,5 @@ class RandomZero(Factor):
             # Set to 0 for the zero period
             values[start_idx:end_idx + 1] = 0.0
         
-        return values
+        return np.round(values, 3)
 

@@ -16,10 +16,12 @@ class Constant(Factor):
         super().__init__()
 
     def build_own_values(self):
-        return np.array([self.value] * self.num_points)
+        arr = np.array([self.value] * self.num_points, dtype=float)
+        return np.round(arr, 3)
 
     def feature_view(self):
-        return np.array([self.value] * self.num_points)
+        arr = np.array([self.value] * self.num_points, dtype=float)
+        return np.round(arr, 3)
 
 
 class Multiplier(Constant):

@@ -523,12 +523,19 @@
     }
     .btn-primary:hover { background: var(--accentHover); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-accent {
+      background: linear-gradient(135deg, #7c6ef6, #5db8e8);
+      color: #fff; border: none;
+    }
+    .btn-accent:hover { filter: brightness(1.12); }
+    .btn-accent:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-danger {
       background: transparent;
       color: var(--danger);
       border: 1px solid var(--danger);
     }
     .btn-danger:hover { background: rgba(232, 93, 93, 0.15); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
     .context-backdrop {
       display: none;
       position: fixed;
@@ -835,10 +842,15 @@
       gap: 8px;
       flex-shrink: 0;
     }
-    .group-list {
+    .groups-scroll-container {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .group-list {
+      flex: 0 0 auto;
       padding: 12px 18px 18px;
       display: flex;
       flex-direction: column;
@@ -1167,7 +1179,792 @@
     .export-preview-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .export-preview-table th, .export-preview-table td { padding: 6px 8px; border: 1px solid var(--border); }
     .export-preview-table th { background: var(--surface2); color: var(--textMuted); white-space: nowrap; }
+    .export-preview-table tbody tr td { transition: background 0.12s ease; }
+    .export-preview-table tbody tr:hover td { background: rgba(124, 110, 246, 0.18); }
     .export-actions { display: flex; gap: 10px; }
+
+    /* ——— Dataset tab ——— */
+    #screenDataset { padding: 20px; overflow-y: auto; flex-direction: column; }
+    .ds-body { max-width: 1200px; width: 100%; }
+    .ds-section { margin-bottom: 24px; }
+    .ds-section-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+    .ds-error { color: var(--danger); font-size: 12px; margin-top: 6px; }
+
+    /* Timeline slider */
+    .ds-timeline-container { position: relative; margin-bottom: 12px; padding-top: 28px; }
+    .ds-timeline-track {
+      position: relative; height: 36px; border-radius: 6px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface2); user-select: none;
+    }
+    .ds-timeline-zone {
+      position: absolute; top: 0; bottom: 0; display: flex; align-items: center;
+      justify-content: center; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.8);
+      transition: width 0.05s, left 0.05s;
+    }
+    .ds-timeline-zone.train { background: rgba(93, 206, 138, 0.35); left: 0; }
+    .ds-timeline-zone.val   { background: rgba(255, 170, 51, 0.35); }
+    .ds-timeline-zone.test  { background: rgba(100, 149, 237, 0.35); }
+    .ds-timeline-zone.val-patch {
+      background: rgba(255, 170, 51, 0.5); height: 100%; position: absolute;
+      border: 1px solid rgba(255,170,51,0.7); border-radius: 3px; z-index: 1;
+    }
+    .ds-timeline-handle {
+      position: absolute; top: -2px; width: 14px; height: 40px;
+      background: var(--text); border-radius: 4px; cursor: ew-resize; z-index: 3;
+      transform: translateX(-50%); opacity: 0.9; transition: opacity 0.1s;
+    }
+    .ds-timeline-handle:hover { opacity: 1; }
+    .ds-timeline-date-label {
+      position: absolute; top: 2px; transform: translateX(-50%);
+      font-size: 10px; font-weight: 600; color: var(--text);
+      background: var(--surface); border: 1px solid var(--accent); border-radius: 4px;
+      padding: 2px 6px; white-space: nowrap; pointer-events: none; z-index: 5;
+      line-height: 1.3;
+    }
+    .ds-timeline-date-label:empty { display: none; }
+    .ds-timeline-date-label::after {
+      content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+      border: 4px solid transparent; border-top-color: var(--accent);
+    }
+    .ds-timeline-labels {
+      display: flex; justify-content: space-between; font-size: 11px; color: var(--textMuted);
+      margin-top: 4px;
+    }
+    .ds-split-info {
+      display: flex; gap: 16px; font-size: 12px; color: var(--textMuted); margin-top: 6px; flex-wrap: wrap;
+    }
+    .ds-split-info span { display: flex; align-items: center; gap: 4px; }
+    .ds-split-dot {
+      width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+    }
+    .ds-split-dot.train { background: #5dce8a; }
+    .ds-split-dot.val { background: #ffaa33; }
+    .ds-split-dot.test { background: #6495ed; }
+
+    /* Validation mode */
+    .ds-val-mode { margin-top: 10px; display: flex; gap: 20px; align-items: center; }
+    .ds-val-mode label { font-size: 12px; color: var(--textMuted); cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .ds-val-mode input[type="radio"] { accent-color: var(--accent); }
+    .ds-val-random-params {
+      margin-top: 8px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    }
+    .ds-val-random-params label { font-size: 12px; color: var(--textMuted); display: flex; align-items: center; gap: 4px; }
+    .ds-val-random-params input[type="number"] {
+      width: 60px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 3px 6px; font-size: 12px;
+    }
+    .ds-val-segments-list { margin-top: 8px; font-size: 12px; }
+    .ds-val-seg-row {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 4px; padding: 3px 6px;
+      background: rgba(255,170,51,0.1); border-radius: 4px;
+    }
+    .ds-val-seg-row select, .ds-val-seg-row input {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 2px 4px; font-size: 11px;
+    }
+    .ds-val-seg-delete {
+      background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; padding: 0 4px;
+    }
+
+    /* Column config table */
+    .ds-col-config-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .ds-col-config-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    .ds-col-config-table th, .ds-col-config-table td {
+      padding: 6px 10px; border: 1px solid var(--border); text-align: center; vertical-align: middle;
+    }
+    .ds-col-config-table th {
+      background: var(--surface2); color: var(--textMuted); cursor: pointer; user-select: none;
+      transition: box-shadow 0.15s, color 0.15s; position: relative;
+    }
+    .ds-col-config-table th.selected {
+      box-shadow: inset 0 0 0 2px #5dce8a; color: #5dce8a;
+    }
+    .ds-col-config-table td { background: var(--surface); }
+    .ds-col-config-table .ds-row-label {
+      text-align: right; font-weight: 600; color: var(--textMuted); background: var(--surface2);
+      min-width: 80px; white-space: nowrap;
+    }
+    .ds-col-config-table select, .ds-col-config-table input[type="text"] {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+      color: var(--text); padding: 2px 4px; font-size: 11px; width: 80px;
+    }
+    .ds-col-add-btn {
+      background: var(--surface2); border: 1px dashed var(--border); cursor: pointer;
+      color: var(--accent); font-size: 18px; min-width: 40px; text-align: center;
+      transition: background 0.15s;
+    }
+    .ds-col-add-btn:hover { background: var(--surface); }
+    .ds-col-actions {
+      display: flex; gap: 2px; justify-content: center; margin-top: 2px;
+    }
+    .ds-col-actions button {
+      background: none; border: none; cursor: pointer; font-size: 10px;
+      padding: 1px 4px; border-radius: 3px; color: var(--textMuted);
+      transition: color 0.12s, background 0.12s;
+    }
+    .ds-col-actions button:hover { background: var(--surface2); }
+    .ds-col-actions .ds-col-edit:hover { color: var(--accent); }
+    .ds-col-actions .ds-col-del:hover { color: var(--danger); }
+    .ds-col-derived-badge {
+      font-size: 9px; color: var(--accent); font-weight: 400;
+      display: block; margin-top: 1px;
+    }
+
+    /* Encoding mapping viewer */
+    .ds-encoding-section { margin-top: 12px; }
+    .ds-encoding-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+    .ds-encoding-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 14px; min-width: 180px; max-width: 300px;
+    }
+    .ds-encoding-card-title {
+      font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .ds-encoding-card-title .enc-badge {
+      font-size: 10px; font-weight: 500; background: rgba(124,110,246,0.15);
+      border-radius: 3px; padding: 1px 5px; color: var(--accentHover);
+    }
+    .ds-encoding-map { font-size: 11px; }
+    .ds-encoding-map table { border-collapse: collapse; width: 100%; }
+    .ds-encoding-map th, .ds-encoding-map td {
+      padding: 3px 8px; border: 1px solid var(--border); text-align: left;
+    }
+    .ds-encoding-map th { background: var(--surface2); color: var(--textMuted); font-size: 10px; }
+    .ds-encoding-map td { color: var(--text); }
+    .ds-encoding-map .arrow-col { text-align: center; color: var(--textMuted); padding: 3px 4px; }
+    .ds-encoding-empty { font-size: 12px; color: var(--textMuted); font-style: italic; }
+
+    /* Derived column modal */
+    .ds-modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000;
+      display: none; align-items: center; justify-content: center;
+    }
+    .ds-modal-backdrop.visible { display: flex; }
+    .ds-modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 20px; min-width: 420px; max-width: 560px; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .ds-modal h3 { margin: 0 0 12px; font-size: 15px; color: var(--text); }
+    .ds-modal label { display: block; font-size: 12px; color: var(--textMuted); margin-bottom: 4px; }
+    .ds-modal input, .ds-modal select, .ds-modal textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 6px 8px; font-size: 13px; margin-bottom: 10px;
+      font-family: inherit;
+    }
+    .ds-modal textarea { font-family: 'SF Mono', 'Fira Code', monospace; min-height: 48px; resize: vertical; }
+    .ds-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+
+    /* Preview table */
+    .ds-preview-controls {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .ds-preview-controls input[type="text"] {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 5px 8px; font-size: 12px; width: 200px;
+    }
+    .ds-preview-controls select {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 5px 8px; font-size: 12px;
+    }
+    .ds-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .ds-preview-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .ds-preview-table th, .ds-preview-table td { padding: 5px 8px; border: 1px solid var(--border); }
+    .ds-preview-table th {
+      background: var(--surface2); color: var(--textMuted); white-space: nowrap; cursor: pointer;
+      user-select: none;
+    }
+    .ds-preview-table th:hover { color: var(--text); }
+    .ds-preview-table th .sort-arrow { margin-left: 3px; font-size: 10px; }
+    .ds-preview-table tbody tr td { transition: background 0.12s ease; }
+    .ds-preview-table tbody tr:hover td { background: rgba(124, 110, 246, 0.18); }
+    .ds-preview-table td.split-train { border-left: 3px solid #5dce8a; }
+    .ds-preview-table td.split-val   { border-left: 3px solid #ffaa33; }
+    .ds-preview-table td.split-test  { border-left: 3px solid #6495ed; }
+
+    /* Generate + Memory */
+    .ds-generate-section { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .ds-generate-controls { display: flex; gap: 8px; align-items: center; }
+    .ds-generate-controls select {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 6px 10px; font-size: 12px;
+    }
+    .ds-memory-indicator {
+      display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--textMuted);
+      margin-left: auto;
+    }
+    .ds-mem-bar {
+      width: 120px; height: 12px; background: var(--surface2); border-radius: 6px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .ds-mem-bar-fill {
+      height: 100%; background: var(--accent); border-radius: 6px; transition: width 0.3s;
+    }
+    .ds-mem-text { white-space: nowrap; }
+    .ds-generate-status { font-size: 12px; color: var(--textMuted); margin-top: 8px; }
+
+    /* ——— Models tab ——— */
+    #screenModels { padding: 20px; overflow-y: auto; flex-direction: column; }
+    .ml-body { max-width: 1200px; width: 100%; }
+    .ml-section { margin-bottom: 28px; }
+    .ml-section-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+    .ml-error { color: var(--danger); font-size: 12px; min-height: 14px; }
+    .ml-label { font-size: 12px; color: var(--textMuted); margin-bottom: 4px; display: block; font-weight: 500; }
+
+    .ml-ds-row { display: flex; gap: 12px; align-items: center; }
+    .ml-ds-row select {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 12px; font-size: 13px; min-width: 220px;
+    }
+    .ml-ds-info { font-size: 12px; color: var(--textMuted); display: flex; gap: 8px; align-items: center; }
+    .ml-ds-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      font-size: 11px; font-weight: 600;
+      background: rgba(93,206,138,0.15); color: #5dce8a;
+    }
+
+    .ml-cols-row { display: flex; gap: 24px; flex-wrap: wrap; }
+    .ml-col-group { flex: 1; min-width: 200px; }
+    .ml-col-group select {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 12px; font-size: 13px;
+    }
+    .ml-feat-summary {
+      margin-top: 10px; padding: 12px 14px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    }
+    .ml-feat-summary-title {
+      font-size: 12px; font-weight: 600; color: var(--textMuted); margin-bottom: 6px;
+    }
+    .ml-feat-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .ml-feat-tag {
+      padding: 3px 9px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 4px; font-size: 11px; color: var(--text);
+    }
+    .ml-feat-tag.cat {
+      border-color: rgba(255,170,51,0.4); color: #ffaa33;
+    }
+    .ml-feat-tag.cat small {
+      font-size: 9px; opacity: 0.7; margin-left: 2px;
+    }
+    .ml-feat-tag.toggleable {
+      cursor: pointer; user-select: none; transition: border-color 0.15s, color 0.15s;
+    }
+    .ml-feat-tag.toggleable:hover { opacity: 0.85; }
+    .ml-feat-tag.future-safe {
+      border-color: rgba(60, 210, 140, 0.6) !important; color: #3cd28c !important;
+      background: rgba(60, 210, 140, 0.08);
+    }
+    .ml-feat-future-icon {
+      margin-left: 3px; font-size: 9px; opacity: 0.35; vertical-align: middle;
+    }
+    .ml-feat-tag.future-safe .ml-feat-future-icon { opacity: 1; }
+    .ml-feat-future-hint {
+      font-size: 11px; color: var(--textMuted); margin-top: 6px; font-style: italic;
+    }
+    .ml-feat-hint { color: var(--textMuted); font-size: 12px; font-style: italic; }
+
+    .ml-model-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+    .ml-model-card {
+      flex: 1; min-width: 180px; max-width: 280px; padding: 14px 16px;
+      background: var(--surface); border: 2px solid var(--border); border-radius: 8px;
+      cursor: pointer; transition: all 0.2s; position: relative;
+    }
+    .ml-model-card:hover { border-color: var(--accent); background: rgba(124,110,246,0.05); }
+    .ml-model-card.selected { border-color: var(--accent); background: rgba(124,110,246,0.1); }
+    .ml-model-card.unavailable { opacity: 0.45; pointer-events: none; }
+    .ml-model-card-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .ml-model-card-desc { font-size: 11px; color: var(--textMuted); line-height: 1.4; }
+    .ml-model-card .ml-unavail-badge {
+      position: absolute; top: 8px; right: 8px; font-size: 9px; padding: 2px 6px;
+      background: rgba(232,93,93,0.15); color: var(--danger); border-radius: 3px;
+    }
+
+    .ml-params-area {
+      margin-top: 14px; padding: 14px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; display: none;
+    }
+    .ml-params-area.visible { display: block; }
+    .ml-params-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+    .ml-param { display: flex; flex-direction: column; gap: 3px; min-width: 140px; }
+    .ml-param label { font-size: 11px; color: var(--textMuted); }
+    .ml-param input, .ml-param select {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 5px 8px; font-size: 13px; width: 120px;
+    }
+    .ml-param input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+
+    .ml-lm-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+    .ml-lm-group { min-width: 160px; }
+    .ml-lm-group select {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 12px; font-size: 13px; min-width: 150px;
+    }
+    .ml-metrics-checks { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .ml-metrics-checks label {
+      display: flex; align-items: center; gap: 4px;
+      font-size: 12px; color: var(--textMuted); cursor: pointer;
+    }
+    .ml-metrics-checks input { accent-color: var(--accent); }
+
+    .ml-horizon-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .ml-horizon-row input[type="number"] {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 10px; font-size: 13px; width: 70px;
+    }
+    .ml-horizon-hint { font-size: 12px; color: var(--textMuted); font-style: italic; }
+    .ml-horizon-row .ml-label { margin-bottom: 0; }
+    .ml-horizon-slider-wrap { display: flex; align-items: center; gap: 8px; }
+    .ml-horizon-slider-wrap input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 200px; height: 4px; border-radius: 2px; outline: none; cursor: pointer;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--sl-pct,0%), var(--border) var(--sl-pct,0%), var(--border) 100%);
+    }
+    .ml-horizon-slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--accent); cursor: pointer;
+    }
+    .ml-horizon-ticks { font-size: 10px; color: var(--textMuted); display: flex; justify-content: space-between; width: 200px; margin-top: 2px; }
+
+    /* Quick-generate bar */
+    .ml-quickgen {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; margin-bottom: 20px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .ml-quickgen-label { font-size: 12px; color: var(--textMuted); margin-right: 4px; }
+    .ml-quickgen-status { font-size: 12px; color: var(--textMuted); }
+
+    /* Feature type badges inside tags */
+    .ml-type-badge {
+      display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.3px;
+      padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: middle;
+    }
+    .ml-type-badge.t-flt { background: rgba(160,140,255,0.15); color: #b0a0ff; }
+    .ml-type-badge.t-int { background: rgba(110,190,255,0.15); color: #6ec0ff; }
+    .ml-type-badge.t-cat { background: rgba(255,170,51,0.15); color: #ffaa33; }
+    /* Remove old whole-tag coloring for cat; keep for backward compat */
+    .ml-feat-tag.cat { border-color: rgba(255,170,51,0.4); }
+
+    /* Feature panel sections */
+    .ml-feat-section { margin-bottom: 8px; }
+    .ml-feat-section-lbl {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--textMuted); margin-bottom: 5px; opacity: 0.7;
+    }
+    .ml-feat-tag.auto-add {
+      border-style: dashed; opacity: 0.8;
+    }
+
+    .ds-section-badge {
+      display: inline-block; font-size: 11px; font-weight: 500;
+      background: #1a3a2a; color: #4caf82; border-radius: 4px;
+      padding: 2px 8px; margin-left: 8px; vertical-align: middle;
+    }
+    .ds-cal-hint { font-size: 12px; color: var(--textMuted); margin-bottom: 10px; }
+    .ds-cal-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ds-cal-item {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--textMuted); cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 4px 12px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .ds-cal-item:has(input:checked) {
+      border-color: var(--accent); color: var(--accent);
+    }
+    .ds-cal-item input { accent-color: var(--accent); }
+
+    .ml-train-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .ml-train-status { font-size: 12px; color: var(--textMuted); }
+    .ml-train-status.running { color: var(--accent); }
+    .ml-train-status.running::before {
+      content: ''; display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--accent); margin-right: 6px;
+      animation: ml-pulse 1.2s ease-in-out infinite;
+    }
+    .ml-train-status.done { color: var(--success); }
+    .ml-train-status.fail { color: var(--danger); }
+    @keyframes ml-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .ml-chart-wrap {
+      margin-top: 16px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px; display: none; height: 370px;
+    }
+    .ml-chart-wrap.visible { display: block; }
+    .ml-chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+    .ml-results { display: none; }
+    .ml-results.visible { display: block; }
+    .ml-results-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .ml-results-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ml-results-table th, .ml-results-table td {
+      padding: 8px 14px; border: 1px solid var(--border); text-align: center;
+    }
+    .ml-results-table th { background: var(--surface2); color: var(--textMuted); font-size: 12px; font-weight: 600; }
+    .ml-results-table td { background: var(--surface); }
+
+    .ml-save-row { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+    .ml-save-row input[type="text"] {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 12px; font-size: 13px; width: 240px;
+    }
+    .ml-save-status { font-size: 12px; color: var(--textMuted); }
+    .ml-save-status.ok { color: var(--success); }
+    .ml-save-status.err { color: var(--danger); }
+
+    .ml-empty-state {
+      text-align: center; padding: 40px 20px; color: var(--textMuted);
+      background: var(--surface); border: 1px dashed var(--border); border-radius: 8px;
+    }
+    .ml-empty-state p { margin: 6px 0; }
+    .ml-empty-state .ml-empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+
+    /* ——— Evaluation tab ——— */
+    #screenEvaluation { flex-direction: column; overflow: hidden; }
+    .eval-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+    .eval-controls {
+      flex-shrink: 0; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+      padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .eval-control-group { display: flex; flex-direction: column; gap: 4px; }
+    .eval-control-group > label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--textMuted); }
+    .eval-control-group select,
+    .eval-control-group input[type="date"] {
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface2); color: var(--text); font-size: 13px; min-width: 110px;
+    }
+    .eval-control-group select:focus,
+    .eval-control-group input[type="date"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px rgba(124,110,246,.35); }
+
+    /* Pill / segmented control */
+    .eval-pill-group {
+      display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .eval-pill {
+      padding: 6px 14px; font-size: 12px; font-weight: 600; color: var(--textMuted);
+      background: transparent; border: none; cursor: pointer; transition: all .15s; position: relative;
+      letter-spacing: .03em;
+    }
+    .eval-pill:not(:last-child)::after {
+      content: ''; position: absolute; right: 0; top: 20%; height: 60%; width: 1px; background: var(--border);
+    }
+    .eval-pill:hover { color: var(--text); }
+    .eval-pill.active {
+      color: #fff; background: var(--accent); box-shadow: 0 1px 4px rgba(124,110,246,.35);
+    }
+    .eval-pill.active::after, .eval-pill.active + .eval-pill::after { display: none; }
+
+    /* Column chip selector */
+    .eval-col-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .eval-chip {
+      padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--textMuted); transition: all .15s;
+      user-select: none;
+    }
+    .eval-chip:hover { border-color: var(--accent); color: var(--text); }
+    .eval-chip.active { background: rgba(124,110,246,.18); border-color: var(--accent); color: var(--accent); }
+    .eval-chip-add {
+      padding: 4px 8px; border-radius: 12px; font-size: 12px; cursor: pointer;
+      border: 1px dashed var(--border); background: transparent; color: var(--textMuted); transition: all .15s;
+    }
+    .eval-chip-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Filter rows */
+    .eval-filters-wrap { min-width: 200px; }
+    .eval-filter-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+    .eval-filter-row {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .eval-filter-row select {
+      padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface2); color: var(--text); font-size: 12px; min-width: 0;
+    }
+    .eval-filter-row .eval-filter-col { flex: 1; min-width: 90px; }
+    .eval-filter-row .eval-filter-val { flex: 1; min-width: 90px; }
+    .eval-filter-rm {
+      width: 22px; height: 22px; padding: 0; border: none; border-radius: 4px;
+      background: transparent; color: var(--textMuted); cursor: pointer; font-size: 16px; line-height: 1;
+      flex-shrink: 0;
+    }
+    .eval-filter-rm:hover { background: rgba(232,93,93,.2); color: var(--danger); }
+    .eval-filter-add {
+      padding: 4px 10px; font-size: 12px; border: 1px dashed var(--border); border-radius: 6px;
+      background: transparent; color: var(--textMuted); cursor: pointer; transition: all .15s;
+    }
+    .eval-filter-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Main chart area */
+    .eval-main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    .eval-chart-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px 20px; overflow: hidden; }
+    .eval-chart-wrap { flex: 1; position: relative; min-height: 200px; }
+    .eval-chart-wrap canvas { width: 100% !important; height: 100% !important; }
+    .eval-chart-error { position: absolute; bottom: 8px; left: 12px; color: var(--danger); font-size: 12px; display: none; }
+    .eval-chart-hint { color: var(--textMuted); font-size: 12px; padding: 4px 0; flex-shrink: 0; }
+
+    /* Right panel — models */
+    .eval-models-panel {
+      width: 260px; flex-shrink: 0; background: var(--surface); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .eval-models-title {
+      padding: 12px 14px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--textMuted); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .eval-models-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .eval-model-item {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+      display: flex; align-items: center; gap: 8px; cursor: pointer; transition: all .15s; font-size: 13px;
+    }
+    .eval-model-item:hover { border-color: var(--accent); }
+    .eval-model-item.checked { border-color: var(--accent); background: rgba(124,110,246,.1); }
+    .eval-model-item input[type="checkbox"] { accent-color: var(--accent); flex-shrink: 0; }
+    .eval-model-item .eval-model-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .eval-model-item .eval-model-type { font-size: 11px; color: var(--textMuted); flex-shrink: 0; }
+    .eval-run-btn {
+      margin: 10px; padding: 8px 0; border-radius: 8px; border: none; font-size: 13px; font-weight: 600;
+      background: var(--accent); color: #fff; cursor: pointer; transition: background .15s; flex-shrink: 0;
+    }
+    .eval-run-btn:hover { background: var(--accentHover); }
+    .eval-run-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .eval-models-empty { padding: 20px 14px; color: var(--textMuted); font-size: 13px; text-align: center; }
+
+    /* AI assistant dialog */
+    .eval-ai-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 9000; display: none;
+      align-items: center; justify-content: center; backdrop-filter: blur(2px);
+    }
+    .eval-ai-backdrop.open { display: flex; }
+    .eval-ai-dialog {
+      width: 520px; max-height: 75vh; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0,0,0,.6);
+    }
+    .eval-ai-header {
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px; background: var(--surface);
+    }
+    .eval-ai-sparkle { font-size: 16px; color: var(--accent); flex-shrink: 0; }
+    .eval-ai-title {
+      flex: 1; font-size: 14px; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .eval-ai-mock-badge {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      background: rgba(124,110,246,.2); color: var(--accent); border-radius: 4px;
+      padding: 1px 6px; border: 1px solid rgba(124,110,246,.3);
+    }
+    .eval-ai-model-sel select {
+      padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface2); color: var(--textMuted); font-size: 11px; cursor: pointer;
+    }
+    .eval-ai-model-sel select:focus { outline: none; border-color: var(--accent); }
+    .eval-ai-close {
+      background: none; border: none; color: var(--textMuted); cursor: pointer;
+      font-size: 18px; padding: 4px 6px; border-radius: 4px; line-height: 1;
+    }
+    .eval-ai-close:hover { color: var(--text); background: rgba(255,255,255,.06); }
+
+    /* Context bar */
+    .eval-ai-ctx-bar {
+      padding: 8px 16px; background: rgba(124,110,246,.07); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px;
+      color: var(--textMuted); min-height: 36px;
+    }
+    .eval-ai-ctx-bar:empty { display: none; }
+    .eval-ai-ctx-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
+      border-radius: 10px; background: rgba(124,110,246,.15); color: var(--accent);
+      border: 1px solid rgba(124,110,246,.25); font-size: 11px; font-weight: 600;
+    }
+    .eval-ai-ctx-stat {
+      color: var(--textMuted); font-size: 11px;
+    }
+    .eval-ai-ctx-stat strong { color: var(--text); }
+
+    /* Messages */
+    .eval-ai-messages { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
+    .eval-ai-msg {
+      max-width: 88%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .eval-ai-msg.system {
+      align-self: flex-start; background: var(--surface2); color: var(--text);
+      border-bottom-left-radius: 4px; border: 1px solid var(--border);
+    }
+    .eval-ai-msg.system .eval-ai-msg-label {
+      font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 4px;
+    }
+    .eval-ai-msg.user {
+      align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px;
+    }
+
+    /* Typing indicator */
+    .eval-ai-typing {
+      padding: 6px 16px 0; display: flex; align-items: center; gap: 4px;
+    }
+    .eval-ai-typing span {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .4;
+      animation: aiTypingBounce 1.2s ease-in-out infinite;
+    }
+    .eval-ai-typing span:nth-child(2) { animation-delay: .2s; }
+    .eval-ai-typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes aiTypingBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+      40% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* Input row */
+    .eval-ai-input-row {
+      padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-end;
+    }
+    .eval-ai-input-row textarea {
+      flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font-size: 13px;
+      resize: none; font-family: inherit; line-height: 1.5; max-height: 100px; overflow-y: auto;
+    }
+    .eval-ai-input-row textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px rgba(124,110,246,.25); }
+    .eval-ai-input-row button {
+      padding: 8px 16px; border-radius: 8px; border: none; background: var(--accent); color: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0; align-self: flex-end;
+    }
+    .eval-ai-input-row button:hover { background: var(--accentHover); }
+    .eval-ai-input-row button:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ═══════════════════════════════ Eval v2 ═══════════════════════════════ */
+    #screenEvaluation .eval2-body {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden; gap: 0;
+    }
+    .eval2-topbar {
+      flex-shrink: 0; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+      padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .eval2-ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+    .eval2-ctrl-date { min-width: 140px; }
+    .eval2-ctrl-cols { flex: 1; min-width: 200px; }
+    .eval2-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--textMuted);
+    }
+    .eval2-select {
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface2); color: var(--text); font-size: 13px; min-width: 180px;
+    }
+    .eval2-select:focus { outline: none; border-color: var(--accent); }
+    .eval2-date-in {
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface2); color: var(--text); font-size: 13px;
+    }
+    .eval2-date-in:focus { outline: none; border-color: var(--accent); }
+    .eval2-pills {
+      display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .eval2-pill {
+      padding: 6px 13px; font-size: 12px; font-weight: 600; color: var(--textMuted);
+      background: transparent; border: none; cursor: pointer; transition: all .15s;
+    }
+    .eval2-pill:not(:last-child) { border-right: 1px solid var(--border); }
+    .eval2-pill:hover { color: var(--text); }
+    .eval2-pill.active { color: #fff; background: var(--accent); }
+    .eval2-col-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .eval2-col-chip {
+      padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--textMuted); transition: all .15s;
+    }
+    .eval2-col-chip:hover { border-color: var(--accent); color: var(--text); }
+    .eval2-col-chip.active { background: rgba(124,110,246,.18); border-color: var(--accent); color: var(--accent); }
+
+    /* Filters bar */
+    .eval2-filters-bar {
+      flex-shrink: 0; padding: 8px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ev2-filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ev2-filter-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+      color: var(--textMuted); min-width: 80px; flex-shrink: 0;
+    }
+    .ev2-filter-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+    .ev2-fchip {
+      padding: 3px 10px; border-radius: 12px; font-size: 12px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--textMuted); transition: all .12s;
+    }
+    .ev2-fchip:hover { border-color: var(--accent); color: var(--text); }
+    .ev2-fchip.active { background: rgba(124,110,246,.18); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .ev2-fchip-all.active { background: rgba(93,206,138,.12); border-color: #5dce8a; color: #5dce8a; }
+
+    /* Status */
+    .eval2-status { font-size: 12px; padding: 4px 18px; flex-shrink: 0; min-height: 20px; }
+
+    /* Main layout */
+    .eval2-main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    .eval2-chart-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 10px 16px; overflow: hidden; }
+    .eval2-empty {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      color: var(--textMuted); font-size: 14px; text-align: center; line-height: 1.8;
+    }
+    .eval2-chart-wrap { flex: 1; position: relative; min-height: 200px; }
+    .eval2-chart-wrap canvas { width: 100% !important; height: 100% !important; cursor: crosshair; }
+
+    /* Context menu for chart selection */
+    .ev2-ctx-menu {
+      position: fixed; z-index: 9999;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45); padding: 4px 0; min-width: 210px;
+      display: none; user-select: none;
+    }
+    .ev2-ctx-menu.visible { display: block; }
+    .ev2-ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+    .ev2-ctx-label {
+      padding: 4px 14px 2px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--textMuted); pointer-events: none;
+    }
+    .ev2-ctx-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 14px; font-size: 13px; color: var(--text); cursor: pointer;
+      transition: background .12s;
+    }
+    .ev2-ctx-item:hover { background: rgba(124,110,246,.15); color: var(--accent); }
+    .ev2-ctx-item.danger:hover { background: rgba(232,93,93,.15); color: var(--danger); }
+    .ev2-ctx-item .ev2-ctx-icon { width: 16px; text-align: center; font-size: 14px; flex-shrink: 0; }
+    .ev2-ctx-item .ev2-ctx-sub { font-size: 11px; color: var(--textMuted); margin-left: auto; }
+
+    /* Models side panel */
+    .eval2-models-panel {
+      width: 260px; flex-shrink: 0; background: var(--surface); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .eval2-models-title {
+      padding: 11px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--textMuted); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .eval2-models-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .eval2-models-hint { padding: 16px 10px; color: var(--textMuted); font-size: 13px; text-align: center; }
+    .ev2-model-item {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+      display: flex; align-items: center; gap: 8px; cursor: pointer; transition: all .12s;
+    }
+    .ev2-model-item:hover { border-color: var(--accent); }
+    .ev2-model-item.checked { border-color: var(--accent); background: rgba(124,110,246,.10); }
+    .ev2-model-item input[type="checkbox"] { accent-color: var(--accent); flex-shrink: 0; }
+    .ev2-model-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .ev2-model-name { font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ev2-model-type { font-size: 11px; color: var(--textMuted); }
+    .ev2-model-horizon {
+      display: inline-block; font-size: 10px; background: rgba(255,146,43,.18); color: #ff922b;
+      border-radius: 4px; padding: 1px 5px; font-weight: 600;
+    }
+    .eval2-run-btn {
+      margin: 10px; padding: 9px 0; border-radius: 8px; border: none; font-size: 13px; font-weight: 700;
+      background: var(--accent); color: #fff; cursor: pointer; transition: background .15s; flex-shrink: 0;
+    }
+    .eval2-run-btn:hover { background: var(--accentHover); }
+    .eval2-run-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .eval2-pred-error {
+      padding: 0 10px 8px; font-size: 11px; color: var(--danger); white-space: pre-wrap; overflow-y: auto; max-height: 80px;
+    }
   </style>
 </head>
 <body>
@@ -1177,6 +1974,10 @@
       <button type="button" class="menu-item" data-screen="hier" title="Hierarchy editor">Hier</button>
       <button type="button" class="menu-item" data-screen="groups" title="Groups">Groups</button>
       <button type="button" class="menu-item" data-screen="export" title="Export">Export</button>
+      <button type="button" class="menu-item" data-screen="dataset" title="Prepare ML dataset">Dataset</button>
+      <button type="button" class="menu-item" data-screen="models" title="Train ML models">Models</button>
+      <button type="button" class="menu-item" data-screen="evaluation" title="Evaluate models on test data">Eval</button>
+      <a href="workspace-generator" class="menu-item" style="text-decoration: none; margin-top: auto;" title="Create workspace from text description (LLM)">From description</a>
     </nav>
     <div class="content-area">
       <!-- Factors: header (title + dates) then bank + chart + pipeline -->
@@ -1242,8 +2043,12 @@
         <div class="hier-global-panel" id="hierGlobalPanel">
           <h2 class="hier-global-panel-title">Global settings</h2>
           <div class="row">
-            <label>Total rows (N₁×N₂×…): <input type="number" id="hierGlobalTotalRows" min="1" placeholder="—" /></label>
+            <label>Total pk pairs (objects): <input type="number" id="hierGlobalTotalRows" min="1" placeholder="—" title="N₁×N₂×… = число пар по pk (напр. товар×магазин)" /></label>
             <span class="hier-hint" id="hierGlobalTotalHint"></span>
+          </div>
+          <div class="row">
+            <label>Total rows (final table): <input type="number" id="hierGlobalTotalRowsFinal" min="1" placeholder="—" title="pk pairs × num_dates = строк в итоговой таблице" /></label>
+            <span class="hier-hint" id="hierGlobalTotalRowsFinalHint"></span>
           </div>
           <div class="row" id="hierProportionRow" style="display: none;">
             <label>Proportion (N₁ : N₂):</label>
@@ -1333,6 +2138,7 @@
                 <button type="button" class="btn btn-primary" id="addGroupBtn">+ Add group</button>
               </div>
             </div>
+            <div class="groups-scroll-container">
             <div class="groups-standard-section" id="groupsStandardSection">
               <div class="groups-standard-title">Standard group — for all uncovered rows</div>
               <section class="group-card group-card-standard" data-group-id="standard">
@@ -1410,6 +2216,7 @@
                 </div>
               </section>
             </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1437,6 +2244,336 @@
             <button type="button" class="btn btn-primary" id="exportBtnXlsx">Download XLSX</button>
           </section>
         </div>
+      </div>
+
+      <!-- Dataset: ML dataset preparation -->
+      <div class="screen" id="screenDataset">
+        <div class="ds-body">
+          <p class="ds-error" id="dsError"></p>
+
+          <!-- 1. Train / Val / Test split -->
+          <section class="ds-section">
+            <h2 class="ds-section-title">Train / Validation / Test Split</h2>
+            <div class="ds-timeline-container" id="dsTimelineContainer">
+              <div class="ds-timeline-date-label" id="dsHandleLabelLeft"></div>
+              <div class="ds-timeline-date-label" id="dsHandleLabelRight"></div>
+              <div class="ds-timeline-track" id="dsTimelineTrack">
+                <div class="ds-timeline-zone train" id="dsZoneTrain">train</div>
+                <div class="ds-timeline-zone val" id="dsZoneVal">val</div>
+                <div class="ds-timeline-zone test" id="dsZoneTest">test</div>
+                <div class="ds-timeline-handle" id="dsHandleLeft" title="Train / Val boundary"></div>
+                <div class="ds-timeline-handle" id="dsHandleRight" title="Val / Test boundary"></div>
+              </div>
+              <div class="ds-timeline-labels">
+                <span id="dsTimelineStart"></span>
+                <span id="dsTimelineEnd"></span>
+              </div>
+            </div>
+            <div class="ds-split-info" id="dsSplitInfo"></div>
+            <div class="ds-val-mode">
+              <label><input type="radio" name="dsValMode" value="sequential" checked> Sequential (val after train)</label>
+              <label><input type="radio" name="dsValMode" value="random"> Random sampling inside train</label>
+            </div>
+            <div class="ds-val-random-params" id="dsValRandomParams" style="display:none">
+              <label>Seed <input type="number" id="dsValSeed" value="42" min="0"></label>
+              <label>Segments <input type="number" id="dsValSegments" value="3" min="1" max="20"></label>
+              <label>Length <input type="number" id="dsValSegLen" value="4" min="1"></label>
+              <button type="button" class="btn btn-sm btn-primary" id="dsValGenBtn">Generate</button>
+            </div>
+            <div class="ds-val-segments-list" id="dsValSegList"></div>
+          </section>
+
+          <!-- 2. Column configuration -->
+          <section class="ds-section">
+            <h2 class="ds-section-title">Column Configuration</h2>
+            <div class="ds-col-config-wrap">
+              <table class="ds-col-config-table" id="dsColConfigTable">
+                <thead id="dsColConfigThead"></thead>
+                <tbody id="dsColConfigTbody"></tbody>
+              </table>
+            </div>
+            <div class="ds-encoding-section" id="dsEncodingSection">
+              <h3 class="ds-section-title" style="margin-top:14px;font-size:13px;">Encoding Mapping (demo data)</h3>
+              <div class="ds-encoding-cards" id="dsEncodingCards"></div>
+            </div>
+          </section>
+
+          <!-- 2b. Calendar / Online Features -->
+          <section class="ds-section">
+            <h2 class="ds-section-title">Calendar Features <span class="ds-section-badge">online — no leakage</span></h2>
+            <p class="ds-cal-hint">These features are derived from the <em>date</em> column and are safe to use even for future forecast horizons (no look-ahead).</p>
+            <div class="ds-cal-checks" id="dsCalChecks">
+              <label class="ds-cal-item"><input type="checkbox" value="day_of_week" checked> Day of week</label>
+              <label class="ds-cal-item"><input type="checkbox" value="day_of_month"> Day of month</label>
+              <label class="ds-cal-item"><input type="checkbox" value="month" checked> Month</label>
+              <label class="ds-cal-item"><input type="checkbox" value="week_of_year"> Week of year</label>
+              <label class="ds-cal-item"><input type="checkbox" value="quarter"> Quarter</label>
+              <label class="ds-cal-item"><input type="checkbox" value="is_weekend" checked> Is weekend</label>
+              <label class="ds-cal-item"><input type="checkbox" value="year"> Year</label>
+            </div>
+          </section>
+
+          <!-- 3. Preview table -->
+          <section class="ds-section">
+            <h2 class="ds-section-title">Preview</h2>
+            <div class="ds-preview-controls">
+              <input type="text" placeholder="Filter by value…" id="dsFilterInput">
+              <select id="dsSortCol"><option value="">Sort by…</option></select>
+              <select id="dsSortDir"><option value="asc">↑ Asc</option><option value="desc">↓ Desc</option></select>
+            </div>
+            <div class="ds-table-wrap">
+              <table class="ds-preview-table" id="dsPreviewTable">
+                <thead id="dsPreviewThead"></thead>
+                <tbody id="dsPreviewTbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 4. Generate + Memory indicator -->
+          <section class="ds-section">
+            <div class="ds-generate-section">
+              <div class="ds-generate-controls">
+                <select id="dsGenerateMode">
+                  <option value="disk">Save to disk</option>
+                  <option value="memory">Load to memory</option>
+                </select>
+                <select id="dsGenerateFormat">
+                  <option value="csv">CSV</option>
+                  <option value="xlsx">XLSX</option>
+                </select>
+                <button type="button" class="btn btn-primary" id="dsGenerateBtn">Generate Dataset</button>
+                <button type="button" class="btn btn-accent" id="dsLoadMemBtn">⚡ Generate &amp; Load to Memory</button>
+              </div>
+              <div class="ds-memory-indicator" id="dsMemoryIndicator">
+                <span class="ds-mem-label">RAM</span>
+                <div class="ds-mem-bar"><div class="ds-mem-bar-fill" id="dsMemBarFill" style="width:0%"></div></div>
+                <span class="ds-mem-text" id="dsMemText">—</span>
+              </div>
+            </div>
+            <div class="ds-generate-status" id="dsGenerateStatus"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Models: ML model training -->
+      <div class="screen" id="screenModels">
+        <div class="ml-body">
+          <p class="ml-error" id="mlError"></p>
+
+          <!-- Dataset controls -->
+          <div class="ml-quickgen">
+            <span class="ml-quickgen-label">Dataset:</span>
+            <button type="button" class="btn btn-secondary" id="mlRefreshDsBtn" title="Refresh dataset list">↻ Refresh</button>
+            <span class="ml-quickgen-status" id="mlQuickGenStatus"></span>
+          </div>
+
+          <div class="ml-empty-state" id="mlEmptyState" style="display:none">
+            <p class="ml-empty-title">No datasets in memory</p>
+            <p>Go to the <strong>Dataset</strong> tab and click <strong>⚡ Generate &amp; Load to Memory</strong>.</p>
+          </div>
+
+          <!-- 1. Dataset selection -->
+          <section class="ml-section" id="mlDsSec">
+            <h2 class="ml-section-title">Dataset</h2>
+            <div class="ml-ds-row">
+              <select id="mlDatasetSel"><option value="">— no datasets in memory —</option></select>
+              <div class="ml-ds-info" id="mlDsInfo"></div>
+            </div>
+          </section>
+
+          <!-- 2. Target & Features (auto from Dataset tab) -->
+          <section class="ml-section" id="mlColsSec" style="display:none">
+            <h2 class="ml-section-title">Target & Features</h2>
+            <div class="ml-cols-row">
+              <div class="ml-col-group">
+                <label class="ml-label">Target (y)</label>
+                <select id="mlTargetSel"><option value="">— select —</option></select>
+              </div>
+            </div>
+            <div class="ml-feat-summary" id="mlFeatSummary"></div>
+          </section>
+
+          <!-- 3. Model selection -->
+          <section class="ml-section" id="mlModelSec" style="display:none">
+            <h2 class="ml-section-title">Model</h2>
+            <div class="ml-model-cards" id="mlModelCards"></div>
+            <div class="ml-params-area" id="mlParamsArea"></div>
+          </section>
+
+          <!-- 4. Loss & Metrics -->
+          <section class="ml-section" id="mlLmSec" style="display:none">
+            <h2 class="ml-section-title">Loss & Metrics</h2>
+            <div class="ml-lm-row">
+              <div class="ml-lm-group">
+                <label class="ml-label">Loss function</label>
+                <select id="mlLossSel"></select>
+              </div>
+              <div class="ml-lm-group">
+                <label class="ml-label">Evaluation metrics</label>
+                <div class="ml-metrics-checks" id="mlMetricsChecks"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4b. Forecast Horizon -->
+          <section class="ml-section" id="mlHorizonSec" style="display:none">
+            <h2 class="ml-section-title">Forecast Horizon</h2>
+            <div class="ml-horizon-row">
+              <label class="ml-label" style="white-space:nowrap">Steps ahead (N)</label>
+              <div class="ml-horizon-slider-wrap">
+                <input type="range" id="mlHorizonSlider" min="1" max="52" value="1" step="1">
+                <input type="number" id="mlForecastHorizon" value="1" min="1" max="365" step="1">
+              </div>
+              <span class="ml-horizon-hint" id="mlHorizonHint"></span>
+            </div>
+            <div class="ml-horizon-ticks" id="mlHorizonTicks">
+              <span>1</span><span>13</span><span>26</span><span>39</span><span>52</span>
+            </div>
+            <p class="ml-feat-hint" style="margin-top:8px">
+              N=1: standard one-step forecast. N&gt;1: dataset expanded with <code>horizon=1…N</code> as feature, target shifted by h steps. At prediction, the model outputs N values from the cutoff date.
+            </p>
+          </section>
+
+          <!-- 5. Train -->
+          <section class="ml-section" id="mlTrainSec" style="display:none">
+            <div class="ml-train-row">
+              <button type="button" class="btn btn-primary" id="mlTrainBtn">Train Model</button>
+              <span class="ml-train-status" id="mlTrainStatus"></span>
+            </div>
+            <div class="ml-chart-wrap" id="mlChartWrap">
+              <canvas id="mlChart"></canvas>
+            </div>
+          </section>
+
+          <!-- 6. Results + Save -->
+          <section class="ml-section ml-results" id="mlResultsSec">
+            <h2 class="ml-section-title">Results</h2>
+            <div class="ml-results-table-wrap">
+              <table class="ml-results-table" id="mlResultsTable"></table>
+            </div>
+            <div class="ml-save-row">
+              <input type="text" id="mlModelName" placeholder="Model name…">
+              <button type="button" class="btn btn-primary" id="mlSaveBtn">Save Model</button>
+              <span class="ml-save-status" id="mlSaveStatus"></span>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- Evaluation: model evaluation & backtesting -->
+      <div class="screen" id="screenEvaluation">
+        <div class="eval2-body">
+
+          <!-- Top controls bar -->
+          <div class="eval2-topbar">
+            <div class="eval2-ctrl-group">
+              <label class="eval2-label">Dataset</label>
+              <select id="ev2DsSel" class="eval2-select"><option value="">— load a dataset to memory first —</option></select>
+            </div>
+            <div class="eval2-ctrl-group">
+              <label class="eval2-label">Granularity</label>
+              <div class="eval2-pills" id="ev2GranPills">
+                <button type="button" class="eval2-pill" data-val="D">Day</button>
+                <button type="button" class="eval2-pill active" data-val="W">Week</button>
+                <button type="button" class="eval2-pill" data-val="M">Month</button>
+                <button type="button" class="eval2-pill" data-val="Q">Quarter</button>
+              </div>
+            </div>
+            <div class="eval2-ctrl-group eval2-ctrl-date">
+              <label class="eval2-label">From</label>
+              <input type="date" id="ev2DateFrom" class="eval2-date-in">
+            </div>
+            <div class="eval2-ctrl-group eval2-ctrl-date">
+              <label class="eval2-label">To</label>
+              <input type="date" id="ev2DateTo" class="eval2-date-in">
+            </div>
+            <div class="eval2-ctrl-group eval2-ctrl-cols">
+              <label class="eval2-label">Columns</label>
+              <div class="eval2-col-chips" id="ev2ColChips"></div>
+            </div>
+          </div>
+
+          <!-- Filters bar: multi-select chips per dimension -->
+          <div class="eval2-filters-bar" id="ev2FiltersBar" style="display:none"></div>
+
+          <!-- Status/error -->
+          <div class="eval2-status" id="ev2Status"></div>
+
+          <!-- Main: chart + models side panel -->
+          <div class="eval2-main">
+            <div class="eval2-chart-panel">
+              <div class="eval2-empty" id="ev2Empty">
+                Select a dataset loaded to memory to begin.<br>
+                <small>Go to <strong>Dataset</strong> tab → set mode to <em>Load to memory</em> → Generate Dataset.</small>
+              </div>
+              <div class="eval2-chart-wrap" id="ev2ChartWrap" style="display:none">
+                <canvas id="ev2Chart"></canvas>
+              </div>
+            </div>
+            <div class="eval2-models-panel" id="ev2ModelsPanel">
+              <div class="eval2-models-title">Models</div>
+              <div class="eval2-models-list" id="ev2ModelsList">
+                <div class="eval2-models-hint">No saved models yet.</div>
+              </div>
+              <button type="button" class="eval2-run-btn" id="ev2RunBtn" disabled>▶ Run Predictions</button>
+              <div class="eval2-pred-error" id="ev2PredError"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- AI Assistant dialog (Evaluation tab) -->
+  <div class="eval-ai-backdrop" id="evalAiBackdrop">
+    <div class="eval-ai-dialog" id="evalAiDialog">
+      <div class="eval-ai-header">
+        <span class="eval-ai-sparkle">✦</span>
+        <div class="eval-ai-title">AI Assistant <span class="eval-ai-mock-badge">mock</span></div>
+        <div class="eval-ai-model-sel">
+          <select id="evalAiModelSel">
+            <option value="gpt-4o">GPT-4o</option>
+            <option value="claude-3-5-sonnet">Claude 3.5 Sonnet</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+            <option value="llama-3.1-70b">Llama 3.1 70B</option>
+          </select>
+        </div>
+        <button type="button" class="eval-ai-close" id="evalAiClose">&times;</button>
+      </div>
+      <div class="eval-ai-ctx-bar" id="evalAiCtxBar">
+        <!-- filled dynamically -->
+      </div>
+      <div class="eval-ai-messages" id="evalAiMessages"></div>
+      <div class="eval-ai-typing" id="evalAiTyping" style="display:none">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="eval-ai-input-row">
+        <textarea id="evalAiInput" placeholder="Ask about this selection… (Enter to send, Shift+Enter for new line)" rows="2"></textarea>
+        <button type="button" id="evalAiSend">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Derived column modal (Dataset tab) -->
+  <div class="ds-modal-backdrop" id="dsDerivedModal">
+    <div class="ds-modal">
+      <h3>New derived column</h3>
+      <label>Column name</label>
+      <input type="text" id="dsDerivedName" placeholder="e.g. log_sales">
+          <label>Python lambda expression <span style="color:var(--textMuted);font-size:11px">(df['col'] — full pd.Series, supports .shift(), .rolling(), np.log(), …)</span></label>
+          <textarea id="dsDerivedExpr" placeholder="e.g. df['sales'].shift(1)&#10;e.g. np.log1p(df['sales'])&#10;e.g. df['sales'] * 2 + df['noise']"></textarea>
+      <label>Cast type</label>
+      <select id="dsDerivedDtype"><option value="float">float</option><option value="int">int</option><option value="str">str</option></select>
+      <label>Fill NA</label>
+      <select id="dsDerivedFillna"><option value="none">none</option><option value="zero">0</option><option value="mean">mean</option><option value="median">median</option><option value="ffill">forward fill</option></select>
+      <label>Cat encoder</label>
+      <select id="dsDerivedEncoder"><option value="none">none</option><option value="label">Label encoding</option><option value="onehot">One-hot</option></select>
+      <div class="ds-modal-actions">
+        <button type="button" class="btn" id="dsDerivedCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="dsDerivedAdd">Add column</button>
       </div>
     </div>
   </div>
@@ -1658,6 +2795,15 @@
           }
           if (screenId === 'export' && window.__factorConstructorExport && typeof window.__factorConstructorExport.onActivated === 'function') {
             window.__factorConstructorExport.onActivated();
+          }
+          if (screenId === 'dataset' && window.__factorConstructorDataset && typeof window.__factorConstructorDataset.onActivated === 'function') {
+            window.__factorConstructorDataset.onActivated();
+          }
+          if (screenId === 'models' && window.__factorConstructorModels && typeof window.__factorConstructorModels.onActivated === 'function') {
+            window.__factorConstructorModels.onActivated();
+          }
+          if (screenId === 'evaluation' && window.__factorConstructorEval && typeof window.__factorConstructorEval.onActivated === 'function') {
+            window.__factorConstructorEval.onActivated();
           }
           if (loadTabState) loadTabState(screenId);
         });
@@ -2183,6 +3329,7 @@
           }
           updateGroupSummary(group, els);
           renderParamDistributions(group);
+          if (window.__scheduleStatePersist) window.__scheduleStatePersist();
         }
 
         function renderParamDistributions(group) {
@@ -2271,6 +3418,7 @@
                 sEl.innerHTML = newLabel ? '<strong>' + escapeHtml(newLabel) + '</strong>' : 'Drop distribution here';
                 target.appendChild(sEl);
                 renderParamDistributions(group);
+                if (window.__scheduleStatePersist) window.__scheduleStatePersist();
               });
 
               row.appendChild(nameEl);
@@ -2303,6 +3451,7 @@
                     pdfContainer.innerHTML = '';
                     const svg = renderDistPdfSvg(currentDistId, group.paramDistParams[item.id][p.name], 140, 56, true, currentVal);
                     if (svg) pdfContainer.appendChild(svg);
+                    if (window.__scheduleStatePersist) window.__scheduleStatePersist();
                   });
                   lab.appendChild(inp);
                   inputsRow.appendChild(lab);
@@ -2356,12 +3505,14 @@
             nameInput.value = group.name || '';
             nameInput.addEventListener('input', () => {
               group.name = nameInput.value;
+              if (window.__scheduleStatePersist) window.__scheduleStatePersist();
             });
           }
           if (descInput) {
             descInput.value = group.description || '';
             descInput.addEventListener('input', () => {
               group.description = descInput.value;
+              if (window.__scheduleStatePersist) window.__scheduleStatePersist();
             });
           }
           card.addEventListener('click', (e) => {
@@ -2561,6 +3712,7 @@
           groupListEl.appendChild(section);
           wireGroupCard(section, group);
           setActiveGroup(group.id);
+          if (window.__scheduleStatePersist) window.__scheduleStatePersist();
         }
 
         function removeGroup(id) {
@@ -2573,6 +3725,7 @@
             activeGroupId = groups[0]?.id || null;
             if (activeGroupId) setActiveGroup(activeGroupId);
           }
+          if (window.__scheduleStatePersist) window.__scheduleStatePersist();
         }
 
         function clearGroups() {
@@ -2834,6 +3987,7 @@
             if (!confirm('Remove all groups?')) return;
             clearGroups();
             createGroup();
+            if (window.__scheduleStatePersist) window.__scheduleStatePersist();
           });
         }
 
@@ -2892,7 +4046,10 @@
             return;
           }
           errorEl.textContent = '';
-          totalEl.textContent = 'Total rows (objects): ' + (data.total_rows != null ? data.total_rows : 0);
+          const pkPairs = data.total_pk_pairs != null ? data.total_pk_pairs : 0;
+          const totalRows = data.total_rows != null ? data.total_rows : 0;
+          const numDates = data.num_dates != null ? data.num_dates : 0;
+          totalEl.textContent = 'Total rows: ' + totalRows + (numDates > 0 ? ' (' + pkPairs + ' pk pairs \u00D7 ' + numDates + ' dates)' : '');
           const summary = data.group_summary || [];
           if (summary.length === 0) {
             summaryEl.innerHTML = '<p>No groups defined. Add groups on the Groups tab.</p>';
@@ -2982,6 +4139,1401 @@
         if (btnXlsx) btnXlsx.addEventListener('click', function() { downloadFormat('xlsx'); });
 
         window.__factorConstructorExport = { onActivated: onActivated };
+      })();
+
+      // ——— Dataset tab ———
+      (function datasetTab() {
+        const errorEl  = document.getElementById('dsError');
+        const track    = document.getElementById('dsTimelineTrack');
+        const zoneTr   = document.getElementById('dsZoneTrain');
+        const zoneVl   = document.getElementById('dsZoneVal');
+        const zoneTe   = document.getElementById('dsZoneTest');
+        const handleL  = document.getElementById('dsHandleLeft');
+        const handleR  = document.getElementById('dsHandleRight');
+        const handleLabelL = document.getElementById('dsHandleLabelLeft');
+        const handleLabelR = document.getElementById('dsHandleLabelRight');
+        const lblStart = document.getElementById('dsTimelineStart');
+        const lblEnd   = document.getElementById('dsTimelineEnd');
+        const splitInfo = document.getElementById('dsSplitInfo');
+        const valRandomParams = document.getElementById('dsValRandomParams');
+        const valSegList      = document.getElementById('dsValSegList');
+        const colThead  = document.getElementById('dsColConfigThead');
+        const colTbody  = document.getElementById('dsColConfigTbody');
+        const encodingCards = document.getElementById('dsEncodingCards');
+        const prevThead = document.getElementById('dsPreviewThead');
+        const prevTbody = document.getElementById('dsPreviewTbody');
+        const filterInp = document.getElementById('dsFilterInput');
+        const sortColSel = document.getElementById('dsSortCol');
+        const sortDirSel = document.getElementById('dsSortDir');
+        const genModeEl  = document.getElementById('dsGenerateMode');
+        const genFmtEl   = document.getElementById('dsGenerateFormat');
+        const genBtn     = document.getElementById('dsGenerateBtn');
+        const statusEl   = document.getElementById('dsGenerateStatus');
+        const memFill    = document.getElementById('dsMemBarFill');
+        const memText    = document.getElementById('dsMemText');
+        const derivedModal = document.getElementById('dsDerivedModal');
+
+        if (!track) return;
+
+        let dates = [];
+        let columns = [];          // [{name, dtype}]
+        let previewRows = [];       // raw from server
+        let previewColumns = [];
+        let selectedCols = new Set();
+        let columnConfig = {};      // {colName: {dtype, fillna, encoder}}
+        let derivedColumns = [];    // [{name, expression, dtype, fillna, encoder}]
+        let splitLeftIdx = 0;       // index in dates[] for train/val boundary
+        let splitRightIdx = 0;      // index in dates[] for val/test (or train/test in random mode)
+        let valMode = 'sequential';
+        let valSegments = [];       // [{startIdx, endIdx}] for random mode
+        let memTimer = null;
+
+        function getDatasetState() {
+          const payload = {};
+          if (typeof collectFactorsState === 'function') payload.factors = collectFactorsState();
+          else payload.factors = { scenarios: [], dateLeft: '2022-01-01', dateRight: '2023-01-01', dateFreq: 'W-MON' };
+          if (window.__factorConstructorHier && typeof window.__factorConstructorHier.save === 'function')
+            payload.hier = window.__factorConstructorHier.save();
+          if (window.__factorConstructorGroups && typeof window.__factorConstructorGroups.save === 'function')
+            payload.groups = window.__factorConstructorGroups.save();
+          return payload;
+        }
+
+        function esc(s) {
+          if (s == null) return '';
+          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        // ——— Timeline slider ———
+        function updateTimeline() {
+          if (!dates.length) return;
+          const n = dates.length;
+          const lPct = (splitLeftIdx / (n - 1)) * 100;
+          const rPct = (splitRightIdx / (n - 1)) * 100;
+
+          if (valMode === 'sequential') {
+            zoneTr.style.left = '0%';
+            zoneTr.style.width = lPct + '%';
+            zoneVl.style.left = lPct + '%';
+            zoneVl.style.width = (rPct - lPct) + '%';
+            zoneVl.style.display = '';
+            zoneTe.style.left = rPct + '%';
+            zoneTe.style.width = (100 - rPct) + '%';
+            handleL.style.left = lPct + '%';
+            handleL.style.display = '';
+            handleR.style.left = rPct + '%';
+            handleLabelL.style.left = lPct + '%';
+            handleLabelL.textContent = dates[splitLeftIdx] || '';
+            handleLabelR.style.left = rPct + '%';
+            handleLabelR.textContent = dates[splitRightIdx] || '';
+          } else {
+            zoneTr.style.left = '0%';
+            zoneTr.style.width = rPct + '%';
+            zoneVl.style.display = 'none';
+            zoneTe.style.left = rPct + '%';
+            zoneTe.style.width = (100 - rPct) + '%';
+            handleL.style.display = 'none';
+            handleLabelL.textContent = '';
+            handleR.style.left = rPct + '%';
+            handleLabelR.style.left = rPct + '%';
+            handleLabelR.textContent = dates[splitRightIdx] || '';
+            track.querySelectorAll('.val-patch').forEach(e => e.remove());
+            valSegments.forEach(seg => {
+              const s = (seg.startIdx / (n - 1)) * 100;
+              const e2 = (seg.endIdx / (n - 1)) * 100;
+              const patch = document.createElement('div');
+              patch.className = 'ds-timeline-zone val-patch';
+              patch.style.left = s + '%';
+              patch.style.width = (e2 - s) + '%';
+              track.appendChild(patch);
+            });
+          }
+          lblStart.textContent = dates[0] || '';
+          lblEnd.textContent = dates[n - 1] || '';
+          updateSplitInfo();
+        }
+
+        function updateSplitInfo() {
+          if (!dates.length) { splitInfo.innerHTML = ''; return; }
+          const n = dates.length;
+          if (valMode === 'sequential') {
+            const trainDates = splitLeftIdx;
+            const valDates = splitRightIdx - splitLeftIdx;
+            const testDates = n - 1 - splitRightIdx;
+            splitInfo.innerHTML =
+              `<span><span class="ds-split-dot train"></span>Train: ${dates[0]} — ${dates[splitLeftIdx]} (${trainDates + 1} pts)</span>` +
+              `<span><span class="ds-split-dot val"></span>Val: ${dates[splitLeftIdx]} — ${dates[splitRightIdx]} (${valDates} pts)</span>` +
+              `<span><span class="ds-split-dot test"></span>Test: ${dates[splitRightIdx]} — ${dates[n-1]} (${testDates} pts)</span>`;
+          } else {
+            let valCount = 0;
+            valSegments.forEach(s => { valCount += (s.endIdx - s.startIdx + 1); });
+            const testDates = n - 1 - splitRightIdx;
+            splitInfo.innerHTML =
+              `<span><span class="ds-split-dot train"></span>Train: ${dates[0]} — ${dates[splitRightIdx]} (excl val patches)</span>` +
+              `<span><span class="ds-split-dot val"></span>Val: ${valCount} pts in ${valSegments.length} segments</span>` +
+              `<span><span class="ds-split-dot test"></span>Test: ${dates[splitRightIdx]} — ${dates[n-1]} (${testDates} pts)</span>`;
+          }
+        }
+
+        function initSplitDefaults() {
+          const n = dates.length;
+          if (n < 3) { splitLeftIdx = 0; splitRightIdx = Math.max(0, n - 1); return; }
+          splitLeftIdx = Math.round(n * 0.7);
+          splitRightIdx = Math.round(n * 0.85);
+          if (splitRightIdx <= splitLeftIdx) splitRightIdx = splitLeftIdx + 1;
+          if (splitRightIdx >= n) splitRightIdx = n - 1;
+        }
+
+        // Drag logic
+        let dragging = null; // 'left' | 'right'
+        function pctFromEvent(e) {
+          const rect = track.getBoundingClientRect();
+          return Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        }
+        function idxFromPct(pct) {
+          return Math.round(pct * (dates.length - 1));
+        }
+
+        handleL.addEventListener('mousedown', e => { e.preventDefault(); dragging = 'left'; });
+        handleR.addEventListener('mousedown', e => { e.preventDefault(); dragging = 'right'; });
+        document.addEventListener('mousemove', e => {
+          if (!dragging || !dates.length) return;
+          const idx = idxFromPct(pctFromEvent(e));
+          if (dragging === 'left') {
+            splitLeftIdx = Math.max(1, Math.min(idx, splitRightIdx - 1));
+          } else {
+            if (valMode === 'sequential') {
+              splitRightIdx = Math.max(splitLeftIdx + 1, Math.min(idx, dates.length - 2));
+            } else {
+              splitRightIdx = Math.max(1, Math.min(idx, dates.length - 2));
+            }
+          }
+          updateTimeline();
+        });
+        document.addEventListener('mouseup', () => { dragging = null; });
+
+        // Validation mode toggle
+        document.querySelectorAll('input[name="dsValMode"]').forEach(r => {
+          r.addEventListener('change', () => {
+            valMode = r.value;
+            valRandomParams.style.display = valMode === 'random' ? 'flex' : 'none';
+            valSegList.innerHTML = '';
+            valSegments = [];
+            if (valMode === 'random') {
+              handleL.style.display = 'none';
+            }
+            updateTimeline();
+          });
+        });
+
+        // Generate random val segments
+        document.getElementById('dsValGenBtn').addEventListener('click', () => {
+          const seed = parseInt(document.getElementById('dsValSeed').value) || 42;
+          const numSegs = Math.max(1, Math.min(20, parseInt(document.getElementById('dsValSegments').value) || 3));
+          const segLen = Math.max(1, parseInt(document.getElementById('dsValSegLen').value) || 4);
+          const trainEnd = splitRightIdx;
+          if (trainEnd < segLen * numSegs + numSegs) {
+            alert('Train period too short for requested segments');
+            return;
+          }
+          // Seeded random (simple LCG)
+          let s = seed;
+          function rng() { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; }
+          valSegments = [];
+          const available = trainEnd;
+          for (let i = 0; i < numSegs; i++) {
+            let attempts = 0;
+            while (attempts < 200) {
+              const start = Math.floor(rng() * (available - segLen));
+              const end = start + segLen - 1;
+              const overlaps = valSegments.some(vs => !(end < vs.startIdx || start > vs.endIdx));
+              if (!overlaps && end < trainEnd) {
+                valSegments.push({ startIdx: start, endIdx: end });
+                break;
+              }
+              attempts++;
+            }
+          }
+          valSegments.sort((a, b) => a.startIdx - b.startIdx);
+          renderValSegments();
+          updateTimeline();
+        });
+
+        function renderValSegments() {
+          valSegList.innerHTML = '';
+          valSegments.forEach((seg, i) => {
+            const row = document.createElement('div');
+            row.className = 'ds-val-seg-row';
+            row.innerHTML =
+              `<span style="color:var(--textMuted);min-width:18px">#${i+1}</span>` +
+              `<label style="font-size:11px">from</label>` +
+              `<input type="number" min="0" max="${dates.length-1}" value="${seg.startIdx}" data-seg="${i}" data-field="startIdx" style="width:55px">` +
+              `<span style="color:var(--textMuted);font-size:11px">${dates[seg.startIdx] || ''}</span>` +
+              `<label style="font-size:11px">to</label>` +
+              `<input type="number" min="0" max="${dates.length-1}" value="${seg.endIdx}" data-seg="${i}" data-field="endIdx" style="width:55px">` +
+              `<span style="color:var(--textMuted);font-size:11px">${dates[seg.endIdx] || ''}</span>` +
+              `<button class="ds-val-seg-delete" data-seg="${i}">×</button>`;
+            valSegList.appendChild(row);
+          });
+          valSegList.querySelectorAll('input[type="number"]').forEach(inp => {
+            inp.addEventListener('change', () => {
+              const si = parseInt(inp.dataset.seg);
+              const field = inp.dataset.field;
+              const v = Math.max(0, Math.min(dates.length - 1, parseInt(inp.value) || 0));
+              valSegments[si][field] = v;
+              renderValSegments();
+              updateTimeline();
+            });
+          });
+          valSegList.querySelectorAll('.ds-val-seg-delete').forEach(btn => {
+            btn.addEventListener('click', () => {
+              valSegments.splice(parseInt(btn.dataset.seg), 1);
+              renderValSegments();
+              updateTimeline();
+            });
+          });
+        }
+
+        // ——— Column config ———
+        function renderColumnConfig() {
+          colThead.innerHTML = '';
+          colTbody.innerHTML = '';
+          const allCols = [...columns, ...derivedColumns.map(d => ({name: d.name, dtype: d.dtype || 'float'}))];
+          if (!allCols.length) return;
+
+          // Header row: column names (clickable for selection)
+          const trHead = document.createElement('tr');
+          const thLabel = document.createElement('th');
+          thLabel.className = 'ds-row-label';
+          thLabel.textContent = 'Column';
+          trHead.appendChild(thLabel);
+          allCols.forEach((col, colIdx) => {
+            const th = document.createElement('th');
+            const isDerived = colIdx >= columns.length;
+            const derivedIdx = isDerived ? colIdx - columns.length : -1;
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = col.name;
+            nameSpan.style.cursor = 'pointer';
+            nameSpan.addEventListener('click', () => {
+              if (selectedCols.has(col.name)) selectedCols.delete(col.name);
+              else selectedCols.add(col.name);
+              th.classList.toggle('selected');
+              delete _labelMaps[col.name];
+              renderPreview();
+            });
+            th.appendChild(nameSpan);
+            if (isDerived) {
+              const badge = document.createElement('span');
+              badge.className = 'ds-col-derived-badge';
+              badge.textContent = 'λ derived';
+              th.appendChild(badge);
+              const actions = document.createElement('div');
+              actions.className = 'ds-col-actions';
+              const editBtn = document.createElement('button');
+              editBtn.className = 'ds-col-edit';
+              editBtn.textContent = '✎';
+              editBtn.title = 'Edit expression';
+              editBtn.addEventListener('click', (e) => { e.stopPropagation(); openEditDerived(derivedIdx); });
+              const delBtn = document.createElement('button');
+              delBtn.className = 'ds-col-del';
+              delBtn.textContent = '✕';
+              delBtn.title = 'Remove column';
+              delBtn.addEventListener('click', (e) => { e.stopPropagation(); removeDerived(derivedIdx); });
+              actions.appendChild(editBtn);
+              actions.appendChild(delBtn);
+              th.appendChild(actions);
+            }
+            if (selectedCols.has(col.name)) th.classList.add('selected');
+            trHead.appendChild(th);
+          });
+          // "+" button
+          const thAdd = document.createElement('th');
+          thAdd.className = 'ds-col-add-btn';
+          thAdd.textContent = '+';
+          thAdd.title = 'Add derived column';
+          thAdd.addEventListener('click', openDerivedModal);
+          trHead.appendChild(thAdd);
+          colThead.appendChild(trHead);
+
+          // Dtype row
+          const trDtype = document.createElement('tr');
+          const tdDtypeLabel = document.createElement('td');
+          tdDtypeLabel.className = 'ds-row-label';
+          tdDtypeLabel.textContent = 'Cast type';
+          trDtype.appendChild(tdDtypeLabel);
+          allCols.forEach(col => {
+            const td = document.createElement('td');
+            const sel = document.createElement('select');
+            ['int','float','str','datetime'].forEach(t => {
+              const o = document.createElement('option');
+              o.value = t; o.textContent = t;
+              if (t === (columnConfig[col.name]?.dtype || col.dtype)) o.selected = true;
+              sel.appendChild(o);
+            });
+            sel.addEventListener('change', () => {
+              if (!columnConfig[col.name]) columnConfig[col.name] = {};
+              columnConfig[col.name].dtype = sel.value;
+              renderPreview();
+            });
+            td.appendChild(sel);
+            trDtype.appendChild(td);
+          });
+          trDtype.appendChild(document.createElement('td'));
+          colTbody.appendChild(trDtype);
+
+          // FillNA row
+          const trFill = document.createElement('tr');
+          const tdFillLabel = document.createElement('td');
+          tdFillLabel.className = 'ds-row-label';
+          tdFillLabel.textContent = 'Fill NA';
+          trFill.appendChild(tdFillLabel);
+          allCols.forEach(col => {
+            const td = document.createElement('td');
+            const sel = document.createElement('select');
+            ['none','zero','mean','median','ffill'].forEach(t => {
+              const o = document.createElement('option');
+              o.value = t; o.textContent = t === 'zero' ? '0' : t;
+              if (t === (columnConfig[col.name]?.fillna || 'none')) o.selected = true;
+              sel.appendChild(o);
+            });
+            sel.addEventListener('change', () => {
+              if (!columnConfig[col.name]) columnConfig[col.name] = {};
+              columnConfig[col.name].fillna = sel.value;
+              renderPreview();
+            });
+            td.appendChild(sel);
+            trFill.appendChild(td);
+          });
+          trFill.appendChild(document.createElement('td'));
+          colTbody.appendChild(trFill);
+
+          // Encoder row
+          const trEnc = document.createElement('tr');
+          const tdEncLabel = document.createElement('td');
+          tdEncLabel.className = 'ds-row-label';
+          tdEncLabel.textContent = 'Cat encoder';
+          trEnc.appendChild(tdEncLabel);
+          allCols.forEach(col => {
+            const td = document.createElement('td');
+            const sel = document.createElement('select');
+            ['none','label','onehot'].forEach(t => {
+              const o = document.createElement('option');
+              o.value = t; o.textContent = t;
+              if (t === (columnConfig[col.name]?.encoder || 'none')) o.selected = true;
+              sel.appendChild(o);
+            });
+            sel.addEventListener('change', () => {
+              if (!columnConfig[col.name]) columnConfig[col.name] = {};
+              columnConfig[col.name].encoder = sel.value;
+              delete _labelMaps[col.name];
+              renderEncodingMapping();
+              renderPreview();
+            });
+            td.appendChild(sel);
+            trEnc.appendChild(td);
+          });
+          trEnc.appendChild(document.createElement('td'));
+          colTbody.appendChild(trEnc);
+
+          renderEncodingMapping();
+        }
+
+        // ——— Encoding mapping viewer ———
+        function renderEncodingMapping() {
+          encodingCards.innerHTML = '';
+          const allCols = [...columns, ...derivedColumns.map(d => ({name: d.name, dtype: d.dtype || 'float'}))];
+          const encodedCols = allCols.filter(c => {
+            const cfg = columnConfig[c.name];
+            return cfg && cfg.encoder && cfg.encoder !== 'none';
+          });
+          if (!encodedCols.length) {
+            encodingCards.innerHTML = '<p class="ds-encoding-empty">Select a Label or One-hot encoder on any column above to see the mapping.</p>';
+            return;
+          }
+          encodedCols.forEach(col => {
+            const cfg = columnConfig[col.name];
+            const encoder = cfg.encoder;
+            const uniqueVals = [];
+            const seen = new Set();
+            previewRows.forEach(r => {
+              const v = r[col.name];
+              const key = String(v ?? '');
+              if (!seen.has(key)) { seen.add(key); uniqueVals.push(v); }
+            });
+
+            const card = document.createElement('div');
+            card.className = 'ds-encoding-card';
+
+            let title = `<div class="ds-encoding-card-title">${esc(col.name)} <span class="enc-badge">${encoder}</span></div>`;
+            let body = '<div class="ds-encoding-map">';
+
+            if (encoder === 'label') {
+              const sorted = [...uniqueVals].sort((a, b) => String(a ?? '').localeCompare(String(b ?? '')));
+              body += '<table><thead><tr><th>Original</th><th class="arrow-col"></th><th>Code</th></tr></thead><tbody>';
+              sorted.forEach((v, i) => {
+                body += `<tr><td>${esc(v)}</td><td class="arrow-col">→</td><td>${i}</td></tr>`;
+              });
+              body += '</tbody></table>';
+            } else if (encoder === 'onehot') {
+              body += '<table><thead><tr><th>Original</th><th class="arrow-col"></th><th>One-hot columns</th></tr></thead><tbody>';
+              uniqueVals.forEach(v => {
+                const ohCols = uniqueVals.map(u => `${col.name}_${u}`);
+                const bits = uniqueVals.map(u => u === v ? '1' : '0').join(', ');
+                body += `<tr><td>${esc(v)}</td><td class="arrow-col">→</td><td style="font-family:monospace;font-size:10px">[${bits}]</td></tr>`;
+              });
+              body += '</tbody></table>';
+              body += `<div style="margin-top:4px;font-size:10px;color:var(--textMuted)">Columns: ${uniqueVals.map(v => esc(col.name + '_' + v)).join(', ')}</div>`;
+            }
+            body += '</div>';
+            card.innerHTML = title + body;
+            encodingCards.appendChild(card);
+          });
+        }
+
+        // ——— Derived column modal (create + edit) ———
+        let _editingDerivedIdx = -1; // -1 = create mode, >= 0 = edit mode
+
+        function openDerivedModal() {
+          _editingDerivedIdx = -1;
+          document.getElementById('dsDerivedName').value = '';
+          document.getElementById('dsDerivedName').disabled = false;
+          document.getElementById('dsDerivedExpr').value = '';
+          document.getElementById('dsDerivedDtype').value = 'float';
+          document.getElementById('dsDerivedFillna').value = 'none';
+          document.getElementById('dsDerivedEncoder').value = 'none';
+          document.getElementById('dsDerivedAdd').textContent = 'Add column';
+          derivedModal.querySelector('h3').textContent = 'New derived column';
+          derivedModal.classList.add('visible');
+        }
+
+        function openEditDerived(idx) {
+          _editingDerivedIdx = idx;
+          const dc = derivedColumns[idx];
+          if (!dc) return;
+          document.getElementById('dsDerivedName').value = dc.name;
+          document.getElementById('dsDerivedName').disabled = true;
+          document.getElementById('dsDerivedExpr').value = dc.expression;
+          document.getElementById('dsDerivedDtype').value = dc.dtype || 'float';
+          document.getElementById('dsDerivedFillna').value = dc.fillna || 'none';
+          document.getElementById('dsDerivedEncoder').value = dc.encoder || 'none';
+          document.getElementById('dsDerivedAdd').textContent = 'Save';
+          derivedModal.querySelector('h3').textContent = 'Edit: ' + dc.name;
+          derivedModal.classList.add('visible');
+        }
+
+        function removeDerived(idx) {
+          const dc = derivedColumns[idx];
+          if (!dc) return;
+          selectedCols.delete(dc.name);
+          delete columnConfig[dc.name];
+          delete _labelMaps[dc.name];
+          derivedColumns.splice(idx, 1);
+          renderColumnConfig();
+          refreshPreview();
+        }
+
+        document.getElementById('dsDerivedCancel').addEventListener('click', () => {
+          derivedModal.classList.remove('visible');
+        });
+        derivedModal.addEventListener('click', e => {
+          if (e.target === derivedModal) derivedModal.classList.remove('visible');
+        });
+        document.getElementById('dsDerivedAdd').addEventListener('click', () => {
+          const name = document.getElementById('dsDerivedName').value.trim();
+          const expr = document.getElementById('dsDerivedExpr').value.trim();
+          if (!name || !expr) { alert('Name and expression are required'); return; }
+
+          if (_editingDerivedIdx >= 0) {
+            // Edit existing
+            const dc = derivedColumns[_editingDerivedIdx];
+            dc.expression = expr;
+            dc.dtype = document.getElementById('dsDerivedDtype').value;
+            dc.fillna = document.getElementById('dsDerivedFillna').value;
+            dc.encoder = document.getElementById('dsDerivedEncoder').value;
+            columnConfig[dc.name] = { dtype: dc.dtype, fillna: dc.fillna, encoder: dc.encoder };
+            delete _labelMaps[dc.name];
+          } else {
+            // Create new
+            derivedColumns.push({
+              name,
+              expression: expr,
+              dtype: document.getElementById('dsDerivedDtype').value,
+              fillna: document.getElementById('dsDerivedFillna').value,
+              encoder: document.getElementById('dsDerivedEncoder').value,
+            });
+            columnConfig[name] = {
+              dtype: document.getElementById('dsDerivedDtype').value,
+              fillna: document.getElementById('dsDerivedFillna').value,
+              encoder: document.getElementById('dsDerivedEncoder').value,
+            };
+            selectedCols.add(name);
+          }
+          derivedModal.classList.remove('visible');
+          renderColumnConfig();
+          refreshPreview();
+        });
+
+        // ——— Preview table ———
+        let currentSortCol = '';
+        let currentSortDir = 'asc';
+        let currentFilter = '';
+
+        function renderPreview() {
+          prevThead.innerHTML = '';
+          prevTbody.innerHTML = '';
+          if (!previewColumns.length) return;
+
+          // Only show selected columns (green-highlighted)
+          const visCols = selectedCols.size > 0
+            ? previewColumns.filter(c => selectedCols.has(c))
+            : previewColumns;
+          if (!visCols.length) {
+            prevTbody.innerHTML = '<tr><td style="color:var(--textMuted)">No columns selected — click column headers above to include them.</td></tr>';
+            return;
+          }
+
+          let rows = [...previewRows];
+
+          // Apply column config transforms client-side for preview display
+          rows = rows.map(r => {
+            const nr = { ...r };
+            visCols.forEach(col => {
+              const cfg = columnConfig[col];
+              if (!cfg) return;
+              // Label encoding preview
+              if (cfg.encoder === 'label') {
+                if (nr[col] != null) {
+                  if (!_labelMaps[col]) _buildLabelMap(col);
+                  const code = _labelMaps[col]?.[String(nr[col])];
+                  nr[col] = code !== undefined ? code : nr[col];
+                }
+              }
+              // Cast preview
+              if (cfg.dtype === 'int' && typeof nr[col] === 'number') {
+                nr[col] = Math.round(nr[col]);
+              }
+            });
+            return nr;
+          });
+
+          // Filter
+          if (currentFilter) {
+            const q = currentFilter.toLowerCase();
+            rows = rows.filter(r => visCols.some(c => String(r[c] ?? '').toLowerCase().includes(q)));
+          }
+
+          // Sort
+          if (currentSortCol && visCols.includes(currentSortCol)) {
+            const col = currentSortCol;
+            const dir = currentSortDir === 'desc' ? -1 : 1;
+            rows.sort((a, b) => {
+              let va = a[col], vb = b[col];
+              if (va == null && vb == null) return 0;
+              if (va == null) return 1;
+              if (vb == null) return -1;
+              if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+              return String(va).localeCompare(String(vb)) * dir;
+            });
+          }
+
+          // Header
+          const trH = document.createElement('tr');
+          visCols.forEach(col => {
+            const th = document.createElement('th');
+            let arrow = '';
+            if (col === currentSortCol) arrow = currentSortDir === 'asc' ? ' ↑' : ' ↓';
+            th.innerHTML = esc(col) + `<span class="sort-arrow">${arrow}</span>`;
+            th.addEventListener('click', () => {
+              if (currentSortCol === col) {
+                currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+              } else {
+                currentSortCol = col;
+                currentSortDir = 'asc';
+              }
+              sortColSel.value = col;
+              sortDirSel.value = currentSortDir;
+              renderPreview();
+            });
+            trH.appendChild(th);
+          });
+          prevThead.appendChild(trH);
+
+          // Rows
+          rows.forEach(r => {
+            const tr = document.createElement('tr');
+            visCols.forEach(col => {
+              const td = document.createElement('td');
+              const v = r[col];
+              td.textContent = v == null ? '' : (typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(4)) : v);
+              tr.appendChild(td);
+            });
+            prevTbody.appendChild(tr);
+          });
+
+          // Update sort select
+          sortColSel.innerHTML = '<option value="">Sort by…</option>';
+          visCols.forEach(c => {
+            const o = document.createElement('option');
+            o.value = c; o.textContent = c;
+            if (c === currentSortCol) o.selected = true;
+            sortColSel.appendChild(o);
+          });
+        }
+
+        // Label encoding maps (built from preview data for display)
+        const _labelMaps = {};
+        function _buildLabelMap(col) {
+          const seen = new Set();
+          const vals = [];
+          previewRows.forEach(r => {
+            const v = r[col];
+            const k = String(v ?? '');
+            if (!seen.has(k)) { seen.add(k); vals.push(v); }
+          });
+          vals.sort((a, b) => String(a ?? '').localeCompare(String(b ?? '')));
+          const m = {};
+          vals.forEach((v, i) => { m[String(v ?? '')] = i; });
+          _labelMaps[col] = m;
+        }
+
+        filterInp.addEventListener('input', () => {
+          currentFilter = filterInp.value;
+          renderPreview();
+        });
+        sortColSel.addEventListener('change', () => {
+          currentSortCol = sortColSel.value;
+          renderPreview();
+        });
+        sortDirSel.addEventListener('change', () => {
+          currentSortDir = sortDirSel.value;
+          renderPreview();
+        });
+
+        function refreshPreview() {
+          const state = getDatasetState();
+          const body = { state, max_rows: 15, derived_columns: derivedColumns };
+          console.log('[Dataset] refreshPreview, derived:', JSON.stringify(derivedColumns));
+          fetch(API_BASE + '/api/dataset/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+            .then(r => {
+              if (!r.ok) {
+                return r.text().then(t => {
+                  console.error('[Dataset] preview HTTP', r.status, t.slice(0, 300));
+                  throw new Error('Server returned ' + r.status);
+                });
+              }
+              return r.json();
+            })
+            .then(data => {
+              if (data.error) { errorEl.textContent = data.error; return; }
+              if (data.derived_errors && data.derived_errors.length) {
+                errorEl.textContent = data.derived_errors.join(' | ');
+                console.warn('[Dataset] derived errors:', data.derived_errors);
+              } else {
+                errorEl.textContent = '';
+              }
+              previewRows = data.preview_rows || [];
+              previewColumns = data.preview_columns || [];
+              console.log('[Dataset] preview columns:', previewColumns, 'rows:', previewRows.length);
+              renderPreview();
+              renderEncodingMapping();
+            })
+            .catch(e => {
+              errorEl.textContent = 'Preview failed: ' + e.message;
+              console.error('[Dataset] preview catch:', e);
+            });
+        }
+
+        // ——— Memory indicator ———
+        function refreshMemory() {
+          fetch(API_BASE + '/api/dataset/memory')
+            .then(r => r.json())
+            .then(info => {
+              const pct = info.percent || 0;
+              memFill.style.width = pct + '%';
+              if (pct > 85) memFill.style.background = 'var(--danger)';
+              else if (pct > 60) memFill.style.background = '#ffaa33';
+              else memFill.style.background = 'var(--accent)';
+              const used = info.total_mb ? (info.total_mb - info.available_mb) : info.process_mb;
+              const total = info.total_mb || '?';
+              let txt = `${Math.round(used)} / ${Math.round(total)} MB (${pct}%)`;
+              if (info.dataset_mb > 0) txt += ` · datasets: ${info.dataset_mb} MB`;
+              memText.textContent = txt;
+            })
+            .catch(() => { memText.textContent = 'N/A'; });
+        }
+
+        // ——— Generate ———
+        genBtn.addEventListener('click', () => {
+          const state = getDatasetState();
+          const mode = genModeEl.value;
+          const fmt = genFmtEl.value;
+          const selCols = selectedCols.size > 0 ? [...selectedCols] : null;
+
+          let splits = {};
+          if (dates.length > 0) {
+            if (valMode === 'sequential') {
+              splits = {
+                val_mode: 'sequential',
+                train_end: dates[splitLeftIdx],
+                val_end: dates[splitRightIdx],
+              };
+            } else {
+              splits = {
+                val_mode: 'random',
+                test_start: dates[splitRightIdx],
+                val_segments: valSegments.map(s => ({ start: dates[s.startIdx], end: dates[s.endIdx] })),
+              };
+            }
+          }
+
+          // Collect checked calendar features
+          const calChecks = document.getElementById('dsCalChecks');
+          const calFeatures = calChecks
+            ? [...calChecks.querySelectorAll('input:checked')].map(cb => cb.value)
+            : [];
+
+          statusEl.textContent = 'Generating…';
+          genBtn.disabled = true;
+          fetch(API_BASE + '/api/dataset/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              state,
+              config: {
+                mode,
+                format: fmt,
+                splits,
+                selected_columns: selCols,
+                derived_columns: derivedColumns,
+                column_config: columnConfig,
+                calendar_features: calFeatures,
+              },
+            }),
+          })
+            .then(r => {
+              if (mode === 'disk') {
+                if (!r.ok) return r.json().then(j => { throw new Error(j.error || r.statusText); });
+                return r.blob().then(blob => {
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'dataset.' + (fmt === 'xlsx' ? 'xlsx' : 'csv');
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  statusEl.textContent = 'Downloaded.';
+                });
+              } else {
+                return r.json().then(data => {
+                  if (data.error) throw new Error(data.error);
+                  statusEl.textContent = `Loaded to memory: "${data.name}" — ${data.rows} rows, ${data.columns} cols, ${data.size_mb} MB`;
+                  refreshMemory();
+                });
+              }
+            })
+            .catch(e => { statusEl.textContent = 'Error: ' + e.message; })
+            .finally(() => { genBtn.disabled = false; });
+        });
+
+        // ——— Generate & Load to Memory button (Dataset tab) ———
+        const loadMemBtn = document.getElementById('dsLoadMemBtn');
+        if (loadMemBtn) {
+          loadMemBtn.addEventListener('click', function() {
+            loadMemBtn.disabled = true;
+            statusEl.textContent = 'Generating…';
+            window._quickGenToMemory()
+              .then(function(d) {
+                statusEl.textContent = '✓ Loaded to memory: "' + d.name + '" — ' + d.rows + ' rows, ' + d.columns + ' cols, ' + d.size_mb + ' MB';
+                refreshMemory();
+              })
+              .catch(function(e) { statusEl.textContent = '✗ ' + e.message; })
+              .finally(function() { loadMemBtn.disabled = false; });
+          });
+        }
+
+        // ——— Expose quick-generate to other tabs ———
+        window._quickGenToMemory = function() {
+          return new Promise(function(resolve, reject) {
+            const state = getDatasetState();
+            let splits = {};
+            if (dates.length > 0) {
+              if (valMode === 'sequential') {
+                splits = { val_mode: 'sequential', train_end: dates[splitLeftIdx], val_end: dates[splitRightIdx] };
+              } else {
+                splits = { val_mode: 'random', test_start: dates[splitRightIdx],
+                  val_segments: valSegments.map(s => ({ start: dates[s.startIdx], end: dates[s.endIdx] })) };
+              }
+            }
+            const calChecks = document.getElementById('dsCalChecks');
+            const calFeatures = calChecks
+              ? [...calChecks.querySelectorAll('input:checked')].map(cb => cb.value) : [];
+            const selCols = selectedCols.size > 0 ? [...selectedCols] : null;
+            fetch(API_BASE + '/api/dataset/generate', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                state,
+                config: { mode: 'memory', format: 'csv', splits, selected_columns: selCols,
+                  derived_columns: derivedColumns, column_config: columnConfig, calendar_features: calFeatures },
+              }),
+            })
+              .then(r => r.json())
+              .then(d => { if (d.error) reject(new Error(d.error)); else { refreshMemory(); resolve(d); } })
+              .catch(reject);
+          });
+        };
+
+        // ——— Tab activation ———
+        function onActivated() {
+          errorEl.textContent = '';
+          statusEl.textContent = '';
+          const state = getDatasetState();
+
+          fetch(API_BASE + '/api/dataset/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state, max_rows: 15 }),
+          })
+            .then(r => r.json())
+            .then(data => {
+              if (data.error) { errorEl.textContent = data.error; return; }
+              dates = data.dates || [];
+              columns = data.columns || [];
+              previewRows = data.preview_rows || [];
+              previewColumns = data.preview_columns || [];
+
+              // Defaults
+              if (selectedCols.size === 0) columns.forEach(c => selectedCols.add(c.name));
+              columns.forEach(c => {
+                if (!columnConfig[c.name]) columnConfig[c.name] = { dtype: c.dtype, fillna: 'none', encoder: 'none' };
+              });
+
+              initSplitDefaults();
+              updateTimeline();
+              renderColumnConfig();
+              renderPreview();
+              refreshMemory();
+              if (memTimer) clearInterval(memTimer);
+              memTimer = setInterval(refreshMemory, 10000);
+            })
+            .catch(e => { errorEl.textContent = 'Failed to load dataset info: ' + e.message; });
+        }
+
+        window.__factorConstructorDataset = { onActivated };
+      })();
+
+      // ——— Models tab ———
+      (function modelsTab() {
+        const errorEl = document.getElementById('mlError');
+        const emptyState = document.getElementById('mlEmptyState');
+        const dsSec = document.getElementById('mlDsSec');
+        const dsSel = document.getElementById('mlDatasetSel');
+        const dsInfo = document.getElementById('mlDsInfo');
+        const colsSec = document.getElementById('mlColsSec');
+        const targetSel = document.getElementById('mlTargetSel');
+        const featSummary = document.getElementById('mlFeatSummary');
+        const modelSec = document.getElementById('mlModelSec');
+        const modelCardsEl = document.getElementById('mlModelCards');
+        const paramsArea = document.getElementById('mlParamsArea');
+        const lmSec = document.getElementById('mlLmSec');
+        const lossSel = document.getElementById('mlLossSel');
+        const metricsChecksEl = document.getElementById('mlMetricsChecks');
+        const trainSec = document.getElementById('mlTrainSec');
+        const trainBtn = document.getElementById('mlTrainBtn');
+        const trainStatus = document.getElementById('mlTrainStatus');
+        const chartWrap = document.getElementById('mlChartWrap');
+        const chartCanvas = document.getElementById('mlChart');
+        const resultsSec = document.getElementById('mlResultsSec');
+        const resultsTable = document.getElementById('mlResultsTable');
+        const modelNameInput = document.getElementById('mlModelName');
+        const saveBtn = document.getElementById('mlSaveBtn');
+        const saveStatus = document.getElementById('mlSaveStatus');
+
+        if (!dsSel) return;
+
+        let registry = null;
+        let datasets = [];
+        let currentDs = null;
+        let selectedModel = null;
+        let chart = null;
+        let pollTimer = null;
+        let currentRunId = null;
+        let futureSafeFeatures = new Set();
+
+        const CHART_COLORS = {
+          mse:  { train: '#5dce8a', val: '#2d8a52' },
+          rmse: { train: '#7c6ef6', val: '#4d3fc0' },
+          mae:  { train: '#ffaa33', val: '#cc7700' },
+          r2:   { train: '#6495ed', val: '#3264ba' },
+          mape: { train: '#e85d5d', val: '#b03030' },
+        };
+
+        async function fetchRegistry() {
+          const r = await fetch('/api/models/registry');
+          registry = await r.json();
+        }
+
+        async function fetchDatasets() {
+          const r = await fetch('/api/models/datasets');
+          const d = await r.json();
+          datasets = d.datasets || [];
+        }
+
+        function renderDatasetSelect() {
+          if (datasets.length === 0) {
+            emptyState.style.display = '';
+            dsSec.style.display = 'none';
+            hideAfterDataset();
+            return;
+          }
+          emptyState.style.display = 'none';
+          dsSec.style.display = '';
+          dsSel.innerHTML = '<option value="">— select dataset —</option>' + datasets.map(ds =>
+            '<option value="' + ds.name + '">' + ds.name + ' (' + ds.rows + ' rows, ' + ds.cols.length + ' cols)</option>'
+          ).join('');
+          dsInfo.innerHTML = '';
+          hideAfterDataset();
+        }
+
+        const horizonSec = document.getElementById('mlHorizonSec');
+        const horizonInput = document.getElementById('mlForecastHorizon');
+        const horizonSlider = document.getElementById('mlHorizonSlider');
+        const horizonHint = document.getElementById('mlHorizonHint');
+        const refreshDsBtn = document.getElementById('mlRefreshDsBtn');
+
+        function hideAfterDataset() {
+          colsSec.style.display = 'none';
+          modelSec.style.display = 'none';
+          lmSec.style.display = 'none';
+          if (horizonSec) horizonSec.style.display = 'none';
+          trainSec.style.display = 'none';
+          resultsSec.classList.remove('visible');
+        }
+
+        dsSel.addEventListener('change', function() {
+          var name = dsSel.value;
+          currentDs = datasets.find(function(d) { return d.name === name; }) || null;
+          futureSafeFeatures.clear();
+          if (!currentDs) { hideAfterDataset(); dsInfo.innerHTML = ''; return; }
+          var totalCols = currentDs.cols.length;
+          var numCols = currentDs.cols.filter(function(c) { return c.numeric; }).length;
+          var catCols = totalCols - numCols;
+          var colDesc = numCols + ' numeric' + (catCols > 0 ? ', ' + catCols + ' categorical' : '');
+          dsInfo.innerHTML = '<span class="ml-ds-badge">' + (currentDs.has_split ? 'has split' : 'auto 80/20') + '</span>' +
+            ' &nbsp; ' + colDesc + ', ' + currentDs.rows + ' rows';
+          renderColumns();
+          colsSec.style.display = '';
+          modelSec.style.display = '';
+          lmSec.style.display = '';
+          if (horizonSec) horizonSec.style.display = '';
+          trainSec.style.display = '';
+          resultsSec.classList.remove('visible');
+        });
+
+        // ——— Quick generate ———
+        function doRefreshDatasets() {
+          return fetchDatasets().then(function() {
+            // Update currentDs if its columns changed
+            if (currentDs) {
+              var updated = datasets.find(function(d) { return d.name === currentDs.name; });
+              if (updated) {
+                currentDs = updated;
+                // Remove stale future-safe selections
+                var validFeats = new Set(getAutoFeatures());
+                [...futureSafeFeatures].forEach(function(f) {
+                  if (!validFeats.has(f)) futureSafeFeatures.delete(f);
+                });
+                renderColumns();
+              }
+            }
+            renderDatasetSelect();
+            if (currentDs) dsSel.value = currentDs.name;
+          });
+        }
+
+        if (refreshDsBtn) {
+          refreshDsBtn.addEventListener('click', function() {
+            refreshDsBtn.disabled = true;
+            doRefreshDatasets().finally(function() { refreshDsBtn.disabled = false; });
+          });
+        }
+
+        // ——— Horizon slider sync ———
+        function updateSliderFill(val) {
+          if (!horizonSlider) return;
+          var max = parseInt(horizonSlider.max, 10) || 52;
+          var pct = Math.min(100, Math.round(((val - 1) / (max - 1)) * 100));
+          horizonSlider.style.setProperty('--sl-pct', pct + '%');
+        }
+
+        if (horizonSlider && horizonInput) {
+          horizonSlider.addEventListener('input', function() {
+            horizonInput.value = horizonSlider.value;
+            updateSliderFill(parseInt(horizonSlider.value, 10));
+            renderFeatureSummary();
+          });
+          horizonInput.addEventListener('input', function() {
+            var v = Math.max(1, parseInt(horizonInput.value, 10) || 1);
+            if (v <= 52) horizonSlider.value = v;
+            updateSliderFill(v);
+            renderFeatureSummary();
+          });
+          updateSliderFill(1);
+        }
+
+        function getAutoFeatures() {
+          if (!currentDs) return [];
+          var target = targetSel.value;
+          var skip = { '__split__': 1, 'date': 1 };
+          if (target) skip[target] = 1;
+          return currentDs.cols.filter(function(c) {
+            return !skip[c.name];
+          }).map(function(c) { return c.name; });
+        }
+
+        function renderColumns() {
+          if (!currentDs) return;
+          var numCols = currentDs.cols.filter(function(c) { return c.numeric; });
+          targetSel.innerHTML = '<option value="">— select —</option>' + numCols.map(function(c) {
+            return '<option value="' + c.name + '">' + c.name + '</option>';
+          }).join('');
+          renderFeatureSummary();
+        }
+
+        targetSel.addEventListener('change', function() {
+          futureSafeFeatures.clear();
+          renderFeatureSummary();
+        });
+
+        function typeBadge(col) {
+          if (!col || !col.numeric) return '<span class="ml-type-badge t-cat">cat</span>';
+          var dt = (col.dtype || '').toLowerCase();
+          if (dt.indexOf('float') !== -1) return '<span class="ml-type-badge t-flt">float</span>';
+          return '<span class="ml-type-badge t-int">int</span>';
+        }
+
+        function renderFeatureSummary() {
+          if (!currentDs) { featSummary.innerHTML = ''; return; }
+          if (selectedModel === 'moving_average') {
+            featSummary.innerHTML = '<p class="ml-feat-hint">Moving Average uses only target history — no feature columns needed</p>';
+            return;
+          }
+          var features = getAutoFeatures();
+          if (features.length === 0) {
+            featSummary.innerHTML = '<p class="ml-feat-hint">Select a target — all other columns from the Dataset tab will be used as features</p>';
+            return;
+          }
+          var colMap = {};
+          currentDs.cols.forEach(function(c) { colMap[c.name] = c; });
+
+          var horizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
+          var showToggle = horizon > 1;
+
+          // Dataset features
+          var datasetTags = features.map(function(name) {
+            var col = colMap[name];
+            var isCat = !col || !col.numeric;
+            var isFuture = futureSafeFeatures.has(name) && showToggle;
+            var cls = 'ml-feat-tag' + (isCat ? ' cat' : '') + (showToggle ? ' toggleable' : '') + (isFuture ? ' future-safe' : '');
+            var icon = showToggle ? '<span class="ml-feat-future-icon" title="' + (isFuture ? 'Uses value at forecast date t+h' : 'Uses value at origin date t') + '">📅</span>' : '';
+            var toggle = showToggle
+              ? ' onclick="(function(){var s=window._mlFutureSafe;if(s.has(\'' + name + '\')){s.delete(\'' + name + '\')}else{s.add(\'' + name + '\')};window._mlRenderFeatSummary&&window._mlRenderFeatSummary()})()"'
+              : '';
+            return '<span class="' + cls + '" title="' + name + '"' + toggle + '>' + name + typeBadge(col) + icon + '</span>';
+          }).join('');
+
+          // Auto-added features
+          var autoTags = '';
+          if (horizon > 1) {
+            autoTags += '<span class="ml-feat-tag auto-add" title="Integer 1…N, added during horizon expansion">horizon<span class="ml-type-badge t-int">int</span></span>';
+          }
+
+          var numDs = features.filter(function(n) { return colMap[n] && colMap[n].numeric; }).length;
+          var catDs = features.length - numDs;
+          var totalInModel = features.length + (horizon > 1 ? 1 : 0);
+          var titleHtml = '<div class="ml-feat-summary-title">Features entering the model: <strong>' + totalInModel + '</strong>'
+            + (catDs > 0 ? ' &nbsp;<span style="font-size:10px;font-weight:400;color:var(--textMuted)">(' + catDs + ' categorical → label-encoded)</span>' : '')
+            + '</div>';
+
+          var dsSection = '<div class="ml-feat-section"><div class="ml-feat-section-lbl">From dataset (' + features.length + ')</div><div class="ml-feat-tags">' + datasetTags + '</div></div>';
+          var autoSection = autoTags ? '<div class="ml-feat-section"><div class="ml-feat-section-lbl">Auto-added</div><div class="ml-feat-tags">' + autoTags + '</div></div>' : '';
+
+          var hintHtml = showToggle
+            ? '<p class="ml-feat-future-hint" style="margin-top:6px">Click a feature above to toggle <span style="color:#3cd28c">📅</span> — feature value will come from <strong>forecast date t+h</strong> instead of origin date t (safe for promo flags, calendar marks, etc.).</p>'
+            : '';
+
+          featSummary.innerHTML = titleHtml + dsSection + autoSection + hintHtml;
+        }
+
+        // Expose for inline onclick
+        window._mlFutureSafe = futureSafeFeatures;
+        window._mlRenderFeatSummary = renderFeatureSummary;
+
+        function renderModelCards() {
+          if (!registry) return;
+          modelCardsEl.innerHTML = registry.models.map(function(m) {
+            var avail = m.available !== false;
+            return '<div class="ml-model-card ' + (!avail ? 'unavailable' : '') + '" data-model="' + m.id + '">' +
+              (!avail ? '<span class="ml-unavail-badge">not installed</span>' : '') +
+              '<div class="ml-model-card-name">' + m.name + '</div>' +
+              '<div class="ml-model-card-desc">' + m.desc + '</div>' +
+              '</div>';
+          }).join('');
+          modelCardsEl.querySelectorAll('.ml-model-card:not(.unavailable)').forEach(function(card) {
+            card.addEventListener('click', function() {
+              modelCardsEl.querySelectorAll('.ml-model-card').forEach(function(c) { c.classList.remove('selected'); });
+              card.classList.add('selected');
+              selectedModel = card.dataset.model;
+              renderParams();
+              renderFeatureSummary();
+            });
+          });
+        }
+
+        function renderParams() {
+          if (!registry || !selectedModel) { paramsArea.classList.remove('visible'); return; }
+          var model = registry.models.find(function(m) { return m.id === selectedModel; });
+          if (!model || !model.params.length) { paramsArea.classList.remove('visible'); return; }
+          paramsArea.classList.add('visible');
+          paramsArea.innerHTML = '<div class="ml-params-grid">' + model.params.map(function(p) {
+            if (p.type === 'bool') {
+              return '<div class="ml-param"><label>' + p.label + '</label><input type="checkbox" data-param="' + p.name + '" ' + (p.default ? 'checked' : '') + '></div>';
+            } else if (p.type === 'int') {
+              return '<div class="ml-param"><label>' + p.label + '</label><input type="number" data-param="' + p.name + '" value="' + p.default + '" min="' + (p.min != null ? p.min : '') + '" max="' + (p.max != null ? p.max : '') + '" step="1"></div>';
+            } else {
+              return '<div class="ml-param"><label>' + p.label + '</label><input type="number" data-param="' + p.name + '" value="' + p.default + '" min="' + (p.min != null ? p.min : '') + '" max="' + (p.max != null ? p.max : '') + '" step="' + (p.step || 0.01) + '"></div>';
+            }
+          }).join('') + '</div>';
+        }
+
+        function renderLossMetrics() {
+          if (!registry) return;
+          lossSel.innerHTML = registry.losses.map(function(l) {
+            return '<option value="' + l.id + '">' + l.name + '</option>';
+          }).join('');
+          metricsChecksEl.innerHTML = registry.metrics.map(function(m) {
+            var checked = ['mse', 'mae', 'r2'].indexOf(m.id) !== -1;
+            return '<label><input type="checkbox" value="' + m.id + '" ' + (checked ? 'checked' : '') + '> ' + m.name + '</label>';
+          }).join('');
+        }
+
+        function collectParams() {
+          var params = {};
+          paramsArea.querySelectorAll('[data-param]').forEach(function(el) {
+            var name = el.dataset.param;
+            if (el.type === 'checkbox') params[name] = el.checked;
+            else if (el.type === 'number') params[name] = parseFloat(el.value);
+            else params[name] = el.value;
+          });
+          return params;
+        }
+
+        function getSelectedMetrics() {
+          var out = [];
+          metricsChecksEl.querySelectorAll('input:checked').forEach(function(cb) { out.push(cb.value); });
+          return out;
+        }
+
+        /* ——— Chart ——— */
+        function initChart(metricNames) {
+          if (chart) chart.destroy();
+          var ds = [];
+          metricNames.forEach(function(m) {
+            var colors = CHART_COLORS[m] || { train: '#7c6ef6', val: '#4d3fc0' };
+            ds.push({
+              label: 'train ' + m.toUpperCase(), data: [], borderColor: colors.train,
+              backgroundColor: colors.train + '22', borderWidth: 2, pointRadius: 0, tension: 0.3,
+            });
+            ds.push({
+              label: 'val ' + m.toUpperCase(), data: [], borderColor: colors.val,
+              backgroundColor: colors.val + '22', borderWidth: 2, borderDash: [5, 3], pointRadius: 0, tension: 0.3,
+            });
+          });
+          chart = new Chart(chartCanvas, {
+            type: 'line',
+            data: { labels: [], datasets: ds },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              animation: { duration: 0 },
+              plugins: {
+                legend: { labels: { color: '#9090a0', font: { size: 11 }, usePointStyle: true, pointStyle: 'line' } },
+                tooltip: { mode: 'index', intersect: false },
+              },
+              interaction: { mode: 'nearest', axis: 'x', intersect: false },
+              scales: {
+                x: { title: { display: true, text: 'Iteration', color: '#9090a0' }, ticks: { color: '#9090a0' }, grid: { color: '#2e2e3844' } },
+                y: { title: { display: true, text: 'Value', color: '#9090a0' }, ticks: { color: '#9090a0' }, grid: { color: '#2e2e3844' } },
+              },
+            },
+          });
+          chartWrap.classList.add('visible');
+        }
+
+        function updateChart(history, metricNames) {
+          if (!chart) return;
+          chart.data.labels = history.map(function(h) { return h.iteration; });
+          var idx = 0;
+          metricNames.forEach(function(m) {
+            chart.data.datasets[idx].data = history.map(function(h) { return h.train ? h.train[m] : null; });
+            chart.data.datasets[idx + 1].data = history.map(function(h) { return h.val ? h.val[m] : null; });
+            idx += 2;
+          });
+          chart.update();
+        }
+
+        /* ——— Train ——— */
+        trainBtn.addEventListener('click', function() {
+          errorEl.textContent = '';
+          if (!currentDs) { errorEl.textContent = 'Select a dataset'; return; }
+          if (!targetSel.value) { errorEl.textContent = 'Select a target column'; return; }
+          if (!selectedModel) { errorEl.textContent = 'Select a model'; return; }
+          var autoFeatures = getAutoFeatures();
+          if (autoFeatures.length === 0 && selectedModel !== 'moving_average') {
+            errorEl.textContent = 'No feature columns available. Configure columns on the Dataset tab.'; return;
+          }
+          var metrics = getSelectedMetrics();
+          if (metrics.length === 0) { errorEl.textContent = 'Select at least one metric'; return; }
+
+          trainBtn.disabled = true;
+          trainStatus.textContent = 'Starting…';
+          trainStatus.className = 'ml-train-status running';
+          resultsSec.classList.remove('visible');
+          saveStatus.textContent = '';
+          initChart(metrics);
+
+          var forecastHorizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
+          var futureFeatArr = forecastHorizon > 1
+            ? [...futureSafeFeatures].filter(f => autoFeatures.includes(f))
+            : [];
+          var body = {
+            dataset: currentDs.name,
+            model_type: selectedModel,
+            params: collectParams(),
+            target: targetSel.value,
+            features: autoFeatures,
+            loss: lossSel.value,
+            metrics: metrics,
+            forecast_horizon: forecastHorizon,
+            future_features: futureFeatArr,
+          };
+
+          fetch('/api/models/train', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+          .then(function(res) { return res.json(); })
+          .then(function(data) {
+            if (data.error) throw new Error(data.error);
+            currentRunId = data.run_id;
+            trainStatus.textContent = 'Training… (' + data.train_rows + ' train, ' + data.val_rows + ' val)';
+            startPolling(metrics);
+          })
+          .catch(function(e) {
+            errorEl.textContent = e.message;
+            trainBtn.disabled = false;
+            trainStatus.textContent = '';
+            trainStatus.className = 'ml-train-status';
+          });
+        });
+
+        function startPolling(metricNames) {
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = setInterval(function() {
+            fetch('/api/models/status/' + currentRunId)
+              .then(function(r) { return r.json(); })
+              .then(function(data) {
+                if (data.metrics_history && data.metrics_history.length) {
+                  updateChart(data.metrics_history, metricNames);
+                }
+                if (data.status === 'completed') {
+                  clearInterval(pollTimer); pollTimer = null;
+                  trainBtn.disabled = false;
+                  trainStatus.textContent = 'Done!';
+                  trainStatus.className = 'ml-train-status done';
+                  renderResults(data);
+                } else if (data.status === 'failed') {
+                  clearInterval(pollTimer); pollTimer = null;
+                  trainBtn.disabled = false;
+                  trainStatus.textContent = 'Failed: ' + (data.error || 'unknown');
+                  trainStatus.className = 'ml-train-status fail';
+                }
+              })
+              .catch(function() {});
+          }, 400);
+        }
+
+        function renderResults(data) {
+          if (!data.metrics_history || !data.metrics_history.length) return;
+          var final = data.metrics_history[data.metrics_history.length - 1];
+          var metricNames = data.metrics_requested || [];
+          var allM = [data.loss].concat(metricNames.filter(function(m) { return m !== data.loss; }));
+          var seen = {}; allM = allM.filter(function(m) { if (seen[m]) return false; seen[m] = 1; return true; });
+
+          var fmt = function(v) { return v != null ? (typeof v === 'number' ? v.toFixed(4) : v) : '—'; };
+          var html = '<thead><tr><th>Metric</th><th>Train</th><th>Validation</th></tr></thead><tbody>';
+          allM.forEach(function(m) {
+            var tv = final.train ? final.train[m] : null;
+            var vv = final.val ? final.val[m] : null;
+            html += '<tr><td style="font-weight:600;text-align:left">' + m.toUpperCase() + '</td><td>' + fmt(tv) + '</td><td>' + fmt(vv) + '</td></tr>';
+          });
+          html += '</tbody>';
+          resultsTable.innerHTML = html;
+          modelNameInput.value = data.model_type + '_' + currentRunId;
+          resultsSec.classList.add('visible');
+        }
+
+        /* ——— Save ——— */
+        saveBtn.addEventListener('click', function() {
+          if (!currentRunId) return;
+          saveBtn.disabled = true;
+          saveStatus.textContent = 'Saving…';
+          saveStatus.className = 'ml-save-status';
+          fetch('/api/models/save/' + currentRunId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: modelNameInput.value || undefined }),
+          })
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            if (d.ok) { saveStatus.textContent = d.msg; saveStatus.className = 'ml-save-status ok'; }
+            else { saveStatus.textContent = d.error || 'Save failed'; saveStatus.className = 'ml-save-status err'; }
+          })
+          .catch(function(e) { saveStatus.textContent = e.message; saveStatus.className = 'ml-save-status err'; })
+          .finally(function() { saveBtn.disabled = false; });
+        });
+
+        /* ——— Tab activation ——— */
+        function onActivated() {
+          errorEl.textContent = '';
+          Promise.all([fetchRegistry(), fetchDatasets()])
+            .then(function() {
+              // If a dataset is selected, refresh its columns in case it was regenerated
+              if (currentDs) {
+                var updated = datasets.find(function(d) { return d.name === currentDs.name; });
+                if (updated) {
+                  currentDs = updated;
+                  var validFeats = new Set(getAutoFeatures());
+                  [...futureSafeFeatures].forEach(function(f) {
+                    if (!validFeats.has(f)) futureSafeFeatures.delete(f);
+                  });
+                  renderColumns();
+                  dsSel.value = currentDs.name;
+                }
+              }
+              renderDatasetSelect();
+              if (currentDs) dsSel.value = currentDs.name;
+              renderModelCards();
+              renderLossMetrics();
+            })
+            .catch(function(e) {
+              errorEl.textContent = 'Failed to load: ' + e.message;
+            });
+        }
+
+        window.__factorConstructorModels = { onActivated: onActivated };
       })();
 
       function getFactorDef(id) {
@@ -3685,8 +6237,8 @@
             window.__factorConstructorGroups.onFactorsRegistryUpdate();
           }
           if (loadTabState) {
-            // Try to restore state for factors tab (and other tabs) from backend
-            loadTabState('factors');
+            // Restore full state (factors, hier, groups) from backend for persistence across reloads
+            loadFullState();
           } else {
             const firstScenario = factorScenarios[0];
             if (firstScenario && firstScenario.pipeline.length === 0) {
@@ -3725,6 +6277,17 @@
         } catch (e) { console.warn('State save failed', e); }
       };
 
+      let _persistTimer = null;
+      function scheduleStatePersist() {
+        if (_persistTimer) clearTimeout(_persistTimer);
+        _persistTimer = setTimeout(() => {
+          _persistTimer = null;
+          const currentTab = document.querySelector('.menu-item.active')?.dataset.screen || 'factors';
+          if (saveCurrentTabState) saveCurrentTabState(currentTab);
+        }, 500);
+      }
+      window.__scheduleStatePersist = scheduleStatePersist;
+
       loadTabState = function(tab) {
         fetch(STATE_API_URL, { method: 'GET' })
           .then(r => r.ok ? r.json() : null)
@@ -3741,6 +6304,99 @@
           })
           .catch(e => { console.warn('State load failed', e); });
       };
+
+      const DEFAULT_STATE = {
+        factors: {
+          scenarios: [
+            {
+              id: 's1', name: 'Seasonality Summer',
+              description: 'Summer seasonality, sales ~200',
+              pipeline: [
+                { id: 'sales', params: { level: 200, scale: 10 } },
+                { id: 'seasonality', params: { peaks: ['july'], amplitude: 0.3, phase_shift: 0 } }
+              ]
+            },
+            {
+              id: 's2', name: 'Growing Trend',
+              description: 'Simple growing trend, sales ~10',
+              pipeline: [
+                { id: 'sales', params: { level: 10, scale: 2 } },
+                { id: 'trend', params: { descend: false, delta: 0.5 } }
+              ]
+            }
+          ],
+          dateLeft: '2023-01-01',
+          dateRight: '2024-01-01',
+          dateFreq: 'W-MON'
+        },
+        hier: {
+          globalTotalRows: 100,
+          hierarchies: [
+            {
+              id: 'h1', name: 'Product', n: 10,
+              tree: [
+                { id: 'n1', name: 'Products', weight: 0.8, children: [] },
+                { id: 'n2', name: 'Drinks', weight: 0.2, children: [] }
+              ]
+            },
+            {
+              id: 'h2', name: 'Store', n: 10,
+              tree: [
+                { id: 'n3', name: 'Big', weight: 0.1, children: [] },
+                { id: 'n4', name: 'Small', weight: 0.9, children: [] }
+              ]
+            }
+          ]
+        },
+        groups: {
+          standardGroup: {
+            factorId: 's2',
+            distributionId: 'dist-normal',
+            paramDistributions: {},
+            paramDistParams: {}
+          },
+          groups: [
+            {
+              id: 'g1',
+              name: 'Products in Small Store',
+              factorId: 's1',
+              hierNodes: { h1: 'n1', h2: 'n4' },
+              distributionId: 'dist-normal',
+              paramDistributions: {},
+              paramDistParams: {}
+            }
+          ]
+        }
+      };
+
+      function applyState(state) {
+        if (state.factors) applyFactorsState(state.factors);
+        if (state.hier && window.__factorConstructorHier && typeof window.__factorConstructorHier.load === 'function') {
+          window.__factorConstructorHier.load(state.hier);
+        }
+        if (state.groups !== undefined && window.__factorConstructorGroups && typeof window.__factorConstructorGroups.load === 'function') {
+          window.__factorConstructorGroups.load(state.groups);
+        }
+      }
+
+      function loadFullState() {
+        fetch(STATE_API_URL, { method: 'GET' })
+          .then(r => r.ok ? r.json() : null)
+          .then(json => {
+            const state = (json && (json.state !== undefined ? json.state : json)) || {};
+            const hasContent = state.factors?.scenarios?.length > 0;
+            if (hasContent) {
+              applyState(state);
+            } else {
+              applyState(DEFAULT_STATE);
+              if (window.__scheduleStatePersist) window.__scheduleStatePersist();
+            }
+          })
+          .catch(e => {
+            console.warn('State load failed, applying defaults', e);
+            applyState(DEFAULT_STATE);
+          });
+      }
 
       // ——— Hierarchy editor (Hier tab) ———
       (function hierEditor() {
@@ -4105,6 +6761,7 @@
           h.n = raw === '' ? '' : (isNaN(parseInt(raw, 10)) ? h.n : raw);
           render();
           updateGlobalHint();
+          updateTotalRowsFromPkPairs();
         });
         hierG('hierSortBy') && hierG('hierSortBy').addEventListener('change', function() { sortSiblings(getActiveHierarchy().children, getSortBy() === 'count'); render(); });
         hierG('hierBtnAddRoot') && hierG('hierBtnAddRoot').addEventListener('click', () => { getActiveHierarchy().children.unshift(createNode('', 1, [])); render(); });
@@ -4123,6 +6780,16 @@
           URL.revokeObjectURL(a.href);
         });
         function getGlobalTotalRows() { const el = hierG('hierGlobalTotalRows'); if (!el) return null; const raw = (el.value || '').trim(); if (raw === '') return null; const num = parseInt(raw, 10); return isNaN(num) || num < 1 ? null : num; }
+        function getGlobalTotalRowsFinal() { const el = hierG('hierGlobalTotalRowsFinal'); if (!el) return null; const raw = (el.value || '').trim(); if (raw === '') return null; const num = parseInt(raw, 10); return isNaN(num) || num < 1 ? null : num; }
+        function getDateRangeFromPage() {
+          const dl = document.getElementById('dateLeft'); const dr = document.getElementById('dateRight'); const df = document.getElementById('dateFreq');
+          return { date_left: (dl && dl.value) || '2022-01-01', date_right: (dr && dr.value) || '2023-01-01', date_freq: (df && df.value) || 'W-MON' };
+        }
+        function getNumDatesFromApi() {
+          const r = getDateRangeFromPage();
+          const url = (typeof API_BASE !== 'undefined' ? API_BASE : window.location.origin) + '/api/num_dates?date_left=' + encodeURIComponent(r.date_left) + '&date_right=' + encodeURIComponent(r.date_right) + '&date_freq=' + encodeURIComponent(r.date_freq);
+          return fetch(url).then(res => res.json()).then(data => data.num_dates || 0).catch(() => 0);
+        }
         function getProportion() { const el = hierG('hierProportionSlider'); return el ? parseFloat(el.value) || 0.5 : 0.5; }
         function computeNFromTotalAndProportion(total, k, proportion) {
           if (k === 1) return [total];
@@ -4150,7 +6817,43 @@
           if (!hintEl) return;
           const ns = hierarchies.map(h => { const raw = (h.n !== undefined && h.n !== null) ? String(h.n).trim() : ''; const n = parseInt(raw, 10); return isNaN(n) || n < 0 ? 0 : n; });
           const product = ns.reduce((a, b) => a * b, 1);
-          hintEl.textContent = ns.every(n => n > 0) ? ns.join(' \u00D7 ') + ' = ' + product + ' rows' : 'Set N in tabs or total above.';
+          hintEl.textContent = ns.every(n => n > 0) ? ns.join(' \u00D7 ') + ' = ' + product + ' pk pairs' : 'Set N in tabs or total above.';
+        }
+        function getEffectivePkPairs() {
+          const fromInput = getGlobalTotalRows();
+          if (fromInput != null) return fromInput;
+          const ns = hierarchies.map(h => { const raw = (h.n !== undefined && h.n !== null) ? String(h.n).trim() : ''; const n = parseInt(raw, 10); return isNaN(n) || n < 0 ? 0 : n; });
+          const product = ns.reduce((a, b) => a * b, 1);
+          return product > 0 ? product : null;
+        }
+        function updateTotalRowsFromPkPairs() {
+          const pkPairs = getEffectivePkPairs();
+          if (pkPairs == null) return;
+          const finalEl = hierG('hierGlobalTotalRowsFinal');
+          const hintEl = hierG('hierGlobalTotalRowsFinalHint');
+          if (!finalEl) return;
+          getNumDatesFromApi().then(function(numDates) {
+            if (numDates <= 0) { if (hintEl) hintEl.textContent = 'Set date range in Factors.'; return; }
+            const total = pkPairs * numDates;
+            if (!hierUpdatingFromLink) finalEl.value = String(total);
+            if (hintEl) hintEl.textContent = pkPairs + ' \u00D7 ' + numDates + ' = ' + total + ' rows';
+          });
+        }
+        var hierUpdatingFromLink = false;
+        function applyTotalRowsFinalToPkPairs() {
+          const totalRows = getGlobalTotalRowsFinal();
+          if (totalRows == null) return;
+          getNumDatesFromApi().then(function(numDates) {
+            if (numDates <= 0) return;
+            const pkPairs = Math.max(1, Math.round(totalRows / numDates));
+            hierUpdatingFromLink = true;
+            const totalEl = hierG('hierGlobalTotalRows');
+            if (totalEl) totalEl.value = String(pkPairs);
+            hierUpdatingFromLink = false;
+            applyGlobalTotalToHierarchies();
+            updateGlobalHint();
+            updateTotalRowsFromPkPairs();
+          });
         }
         function updateProportionVisibility() { const row = hierG('hierProportionRow'); if (row) row.style.display = hierarchies.length === 2 ? 'flex' : 'none'; }
         function updateProportionLabel() { const valEl = hierG('hierProportionValue'); if (valEl) valEl.textContent = Math.round(getProportion() * 100) + '% : ' + Math.round((1 - getProportion()) * 100) + '%'; }
@@ -4167,11 +6870,13 @@
           updateProportionVisibility();
           updateProportionLabel();
           updateGlobalHint();
+          updateTotalRowsFromPkPairs();
           renderTabs();
           syncNInput();
           render();
           return true;
         }
+        hierG('hierGlobalTotalRowsFinal') && hierG('hierGlobalTotalRowsFinal').addEventListener('input', function() { applyTotalRowsFinalToPkPairs(); });
         function getGlobalExportPayload() {
           const total = getGlobalTotalRows();
           return { globalTotalRows: total != null ? total : null, proportion: hierarchies.length === 2 ? getProportion() : null, hierarchies: hierarchies.map(h => ({ id: h.id, name: h.name, n: h.n === '' || h.n == null ? null : (parseInt(String(h.n), 10) || null), tree: cleanForExport(h.children) })), exportedAt: new Date().toISOString() };
@@ -4189,8 +6894,8 @@
           });
         });
         document.addEventListener('click', () => hierG('hierExportDropdown') && hierG('hierExportDropdown').classList.remove('open'));
-        hierG('hierGlobalTotalRows') && hierG('hierGlobalTotalRows').addEventListener('input', function() { applyGlobalTotalToHierarchies(); updateGlobalHint(); });
-        hierG('hierProportionSlider') && hierG('hierProportionSlider').addEventListener('input', function() { updateProportionLabel(); applyGlobalTotalToHierarchies(); updateGlobalHint(); });
+        hierG('hierGlobalTotalRows') && hierG('hierGlobalTotalRows').addEventListener('input', function() { applyGlobalTotalToHierarchies(); updateGlobalHint(); updateTotalRowsFromPkPairs(); });
+        hierG('hierProportionSlider') && hierG('hierProportionSlider').addEventListener('input', function() { updateProportionLabel(); applyGlobalTotalToHierarchies(); updateGlobalHint(); updateTotalRowsFromPkPairs(); });
         hierG('hierBtnImport') && hierG('hierBtnImport').addEventListener('click', () => hierG('hierFileInput') && hierG('hierFileInput').click());
         hierG('hierFileInput') && hierG('hierFileInput').addEventListener('change', function() {
           const f = this.files[0];
@@ -4250,8 +6955,878 @@
         renderTabs();
         syncNInput();
         render();
+        updateTotalRowsFromPkPairs();
       })();
     })();
   </script>
+
+  <!-- Context menu for eval chart selection (at body level to avoid overflow clipping) -->
+  <div class="ev2-ctx-menu" id="ev2CtxMenu">
+    <div class="ev2-ctx-label">Selection</div>
+    <div class="ev2-ctx-item" id="ev2CtxAskAI">
+      <span class="ev2-ctx-icon">✦</span> Ask AI about selection
+      <span class="ev2-ctx-sub">mock</span>
+    </div>
+    <div class="ev2-ctx-item" id="ev2CtxZoom">
+      <span class="ev2-ctx-icon">🔍</span> Zoom to selection
+    </div>
+    <div class="ev2-ctx-item" id="ev2CtxSetRange">
+      <span class="ev2-ctx-icon">📅</span> Set date range to selection
+    </div>
+    <div class="ev2-ctx-sep"></div>
+    <div class="ev2-ctx-label">Cutoff</div>
+    <div class="ev2-ctx-item" id="ev2CtxCutoffStart">
+      <span class="ev2-ctx-icon">⬦</span> Set cutoff to selection start
+    </div>
+    <div class="ev2-ctx-item" id="ev2CtxCutoffEnd">
+      <span class="ev2-ctx-icon">⬦</span> Set cutoff to selection end
+    </div>
+    <div class="ev2-ctx-sep"></div>
+    <div class="ev2-ctx-item danger" id="ev2CtxClear">
+      <span class="ev2-ctx-icon">✕</span> Clear selection
+    </div>
+  </div>
+
+  <!-- Evaluation tab logic (v2) -->
+  <script>
+  (function evalTab() {
+    const API = location.origin;
+    const Chart = window.Chart;
+
+    // DOM refs — new v2 elements
+    const dsSel       = document.getElementById('ev2DsSel');
+    const granPills   = document.getElementById('ev2GranPills');
+    const dateFrom    = document.getElementById('ev2DateFrom');
+    const dateTo      = document.getElementById('ev2DateTo');
+    const colChips    = document.getElementById('ev2ColChips');
+    const filtersBar  = document.getElementById('ev2FiltersBar');
+    const statusEl    = document.getElementById('ev2Status');
+    const emptyEl     = document.getElementById('ev2Empty');
+    const chartWrap   = document.getElementById('ev2ChartWrap');
+    const chartCanvas = document.getElementById('ev2Chart');
+    const modelsList  = document.getElementById('ev2ModelsList');
+    const runBtn      = document.getElementById('ev2RunBtn');
+    const predError   = document.getElementById('ev2PredError');
+
+    if (!dsSel) return; // screen not mounted
+
+    // ——— State ———
+    let ev2Chart = null;
+    let currentDates = [];
+    let currentColumns = {};
+    let allColumnNames = [];
+    let filterOptions = {};      // {col: [val,...]} from server
+    let dimFilters = {};         // {col: Set<string>} user selections
+    let activeColumns = [];
+    let savedModels = [];
+    let selectedModels = new Set();
+    let predictionData = {};     // {modelName: [values aligned to currentDates]}
+    let granularity = 'W';
+    let splitInfo = {};          // {train:{start,end}, val:{start,end}, test:{start,end}}
+    let cutoffIdx = -1;
+    let draggingCutoff = false;
+    let selStart = -1, selEnd = -1;
+    let selecting = false;
+    let selectionActive = false;
+
+    const PALETTE = [
+      '#7c6ef6','#5dce8a','#e8a85d','#e85d5d','#5db8e8','#c75de8','#e85da0','#8ae85d',
+      '#e8e05d','#5de8d4','#b0b0b0','#f06292','#4db6ac','#ff8a65','#9575cd','#4dd0e1',
+    ];
+    const MODEL_PALETTE = [
+      '#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff922b','#cc5de8','#20c997','#fd7e14',
+      '#e64980','#12b886','#7950f2','#fab005',
+    ];
+
+    // ——— Helpers ———
+    function setStatus(msg, isError) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isError ? '#e85d5d' : '#9090a0';
+    }
+    function getCurrentDs() { return dsSel.value || ''; }
+    function getDimFiltersPayload() {
+      const out = {};
+      for (const [col, vals] of Object.entries(dimFilters)) {
+        if (vals.size > 0) out[col] = [...vals];
+      }
+      return out;
+    }
+
+    // ——— Granularity pills ———
+    granPills.querySelectorAll('.eval2-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        granPills.querySelectorAll('.eval2-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        granularity = btn.dataset.val;
+        predictionData = {};
+        loadData();
+      });
+    });
+
+    // ——— Dataset selector ———
+    async function refreshDatasets() {
+      try {
+        const r = await fetch(API + '/api/eval/datasets');
+        const data = await r.json();
+        const datasets = data.datasets || [];
+        const prev = dsSel.value;
+        dsSel.innerHTML = '<option value="">— load a dataset to memory first —</option>';
+        datasets.forEach(ds => {
+          const o = document.createElement('option');
+          o.value = ds.name;
+          o.textContent = ds.name + ' (' + ds.rows + ' rows)';
+          dsSel.appendChild(o);
+        });
+        if (prev && datasets.find(d => d.name === prev)) dsSel.value = prev;
+      } catch (e) { /* silent */ }
+    }
+
+    dsSel.addEventListener('change', () => {
+      dimFilters = {};
+      predictionData = {};
+      if (!dsSel.value) {
+        emptyEl.style.display = '';
+        chartWrap.style.display = 'none';
+        return;
+      }
+      loadData();
+    });
+
+    // ——— Date range ———
+    if (dateFrom) dateFrom.addEventListener('change', () => { predictionData = {}; loadData(); });
+    if (dateTo) dateTo.addEventListener('change', () => { predictionData = {}; loadData(); });
+
+    // ——— Multi-select filters bar ———
+    function renderFiltersBar() {
+      const cols = Object.keys(filterOptions);
+      if (!cols.length) { filtersBar.style.display = 'none'; return; }
+      filtersBar.style.display = '';
+      filtersBar.innerHTML = '';
+      cols.forEach(col => {
+        const values = filterOptions[col] || [];
+        if (!values.length) return;
+        const group = document.createElement('div');
+        group.className = 'ev2-filter-group';
+        const lbl = document.createElement('span');
+        lbl.className = 'ev2-filter-label'; lbl.textContent = col;
+        group.appendChild(lbl);
+        const chips = document.createElement('div');
+        chips.className = 'ev2-filter-chips';
+        // "All" chip
+        const allChip = document.createElement('button');
+        allChip.type = 'button';
+        allChip.className = 'ev2-fchip ev2-fchip-all' + (!dimFilters[col] || dimFilters[col].size === 0 ? ' active' : '');
+        allChip.textContent = 'All';
+        allChip.addEventListener('click', () => {
+          delete dimFilters[col];
+          renderFiltersBar();
+          predictionData = {};
+          loadData();
+        });
+        chips.appendChild(allChip);
+        values.forEach(val => {
+          const active = dimFilters[col] && dimFilters[col].has(String(val));
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'ev2-fchip' + (active ? ' active' : '');
+          chip.textContent = val;
+          chip.addEventListener('click', () => {
+            if (!dimFilters[col]) dimFilters[col] = new Set();
+            if (dimFilters[col].has(String(val))) {
+              dimFilters[col].delete(String(val));
+              if (dimFilters[col].size === 0) delete dimFilters[col];
+            } else {
+              dimFilters[col].add(String(val));
+            }
+            renderFiltersBar();
+            predictionData = {};
+            loadData();
+          });
+          chips.appendChild(chip);
+        });
+        group.appendChild(chips);
+        filtersBar.appendChild(group);
+      });
+    }
+
+    // ——— Column chips ———
+    function renderColChips() {
+      colChips.innerHTML = '';
+      const shown = allColumnNames.filter(c => !c.endsWith('_id') && !c.startsWith('__'));
+      shown.forEach(c => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'eval2-col-chip' + (activeColumns.includes(c) ? ' active' : '');
+        chip.textContent = c;
+        chip.addEventListener('click', () => {
+          if (activeColumns.includes(c)) activeColumns = activeColumns.filter(x => x !== c);
+          else activeColumns.push(c);
+          renderColChips();
+          renderChart();
+        });
+        colChips.appendChild(chip);
+      });
+    }
+
+    // ——— Load data from server ———
+    async function loadData() {
+      const dsName = getCurrentDs();
+      if (!dsName) { emptyEl.style.display = ''; chartWrap.style.display = 'none'; return; }
+      setStatus('Loading…');
+      const payload = {
+        dataset: dsName,
+        granularity,
+        dim_filters: getDimFiltersPayload(),
+      };
+      if (dateFrom && dateFrom.value) payload.date_from = dateFrom.value;
+      if (dateTo && dateTo.value) payload.date_to = dateTo.value;
+      try {
+        const r = await fetch(API + '/api/eval/data', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json();
+        if (data.error) { setStatus(data.error, true); return; }
+        setStatus('');
+        currentDates = data.dates || [];
+        currentColumns = data.columns || {};
+        allColumnNames = data.column_names || Object.keys(currentColumns);
+        filterOptions = data.filter_options || {};
+        splitInfo = data.split_info || {};
+
+        if (!activeColumns.length || !activeColumns.some(c => allColumnNames.includes(c))) {
+          activeColumns = allColumnNames.includes('sales') ? ['sales']
+            : (allColumnNames.length ? [allColumnNames[0]] : []);
+        }
+        if (cutoffIdx < 0 || cutoffIdx >= currentDates.length) {
+          // Place cutoff at start of test split if available, else 60%
+          if (splitInfo.test && splitInfo.test.start) {
+            const ti = currentDates.indexOf(splitInfo.test.start);
+            cutoffIdx = ti >= 0 ? ti : Math.floor(currentDates.length * 0.8);
+          } else {
+            cutoffIdx = Math.floor(currentDates.length * 0.8);
+          }
+        }
+        selStart = -1; selEnd = -1; selectionActive = false;
+
+        renderColChips();
+        renderFiltersBar();
+        emptyEl.style.display = 'none';
+        chartWrap.style.display = '';
+        renderChart();
+      } catch (e) { setStatus('Error: ' + e.message, true); }
+    }
+
+    // ——— Saved models ———
+    async function loadModels() {
+      try {
+        const r = await fetch(API + '/api/eval/saved-models');
+        const data = await r.json();
+        savedModels = data.models || [];
+      } catch { savedModels = []; }
+      renderModelsList();
+    }
+
+    function renderModelsList() {
+      modelsList.innerHTML = '';
+      if (!savedModels.length) {
+        modelsList.innerHTML = '<div class="eval2-models-hint">No saved models yet.</div>';
+        runBtn.disabled = true; return;
+      }
+      savedModels.forEach(m => {
+        const item = document.createElement('label');
+        item.className = 'ev2-model-item' + (selectedModels.has(m.name) ? ' checked' : '');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.checked = selectedModels.has(m.name);
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedModels.add(m.name); else selectedModels.delete(m.name);
+          item.classList.toggle('checked', cb.checked);
+          runBtn.disabled = selectedModels.size === 0 || !getCurrentDs();
+        });
+        const meta = document.createElement('div');
+        meta.className = 'ev2-model-meta';
+        meta.innerHTML = '<span class="ev2-model-name">' + m.name + '</span>'
+          + '<span class="ev2-model-type">' + m.model_type + '</span>'
+          + (m.forecast_horizon > 1 ? '<span class="ev2-model-horizon">h=' + m.forecast_horizon + '</span>' : '');
+        item.appendChild(cb); item.appendChild(meta);
+        modelsList.appendChild(item);
+      });
+      runBtn.disabled = selectedModels.size === 0 || !getCurrentDs();
+    }
+
+    // ——— Run predictions ———
+    runBtn.addEventListener('click', async () => {
+      if (!selectedModels.size || cutoffIdx < 0) return;
+      runBtn.disabled = true; runBtn.textContent = '⏳ Running…';
+      predError.textContent = '';
+      predictionData = {};
+      const errors = [];
+      const dsName = getCurrentDs();
+
+      for (const mName of selectedModels) {
+        try {
+          const r = await fetch(API + '/api/eval/predict', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+              model_name: mName,
+              dataset: dsName,
+              cutoff_idx: cutoffIdx,
+              dates: currentDates,
+              granularity,
+              dim_filters: getDimFiltersPayload(),
+              date_from: dateFrom?.value || undefined,
+              date_to: dateTo?.value || undefined,
+              features: currentColumns,   // fallback for moving_average
+            }),
+          });
+          const data = await r.json();
+          if (data.error) errors.push(mName + ': ' + data.error);
+          else if (data.predictions) predictionData[mName] = data.predictions;
+        } catch (e) { errors.push(mName + ': ' + e.message); }
+      }
+      runBtn.disabled = false; runBtn.textContent = '▶ Run Predictions';
+      predError.textContent = errors.join('\n');
+      renderChart();
+    });
+
+    // ——— Chart rendering ———
+    function fmtDate(iso) {
+      const d = new Date(iso); if (isNaN(d)) return iso;
+      const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return M[d.getMonth()] + ' ' + d.getDate() + ' ' + d.getFullYear();
+    }
+
+    function dateToIdx(dateStr) {
+      if (!dateStr) return -1;
+      // Find closest index
+      const idx = currentDates.indexOf(dateStr);
+      if (idx >= 0) return idx;
+      // Binary search for nearest
+      for (let i = 0; i < currentDates.length; i++) {
+        if (currentDates[i] >= dateStr) return i;
+      }
+      return currentDates.length - 1;
+    }
+
+    const splitZonePlugin = {
+      id: 'ev2SplitZones',
+      beforeDatasetsDraw(chart) {
+        if (!Object.keys(splitInfo).length) return;
+        const {ctx, chartArea, scales: {x}} = chart;
+        const COLORS = { train: 'rgba(93,206,138,0.06)', val: 'rgba(255,170,50,0.08)', test: 'rgba(232,93,93,0.10)' };
+        const BORDER = { train: 'rgba(93,206,138,0.3)', val: 'rgba(255,170,50,0.3)', test: 'rgba(232,93,93,0.4)' };
+        const LABELS = { train: 'Train', val: 'Val', test: 'Test' };
+        ctx.save();
+        for (const [sp, info] of Object.entries(splitInfo)) {
+          const si = dateToIdx(info.start);
+          const ei = dateToIdx(info.end);
+          if (si < 0 || ei < 0) continue;
+          const x0 = Math.max(x.getPixelForValue(si), chartArea.left);
+          const x1 = Math.min(x.getPixelForValue(ei), chartArea.right);
+          if (x1 <= x0) continue;
+          ctx.fillStyle = COLORS[sp] || 'rgba(180,180,180,0.06)';
+          ctx.fillRect(x0, chartArea.top, x1 - x0, chartArea.bottom - chartArea.top);
+          // Top border line
+          ctx.strokeStyle = BORDER[sp] || 'rgba(180,180,180,0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x0, chartArea.top); ctx.lineTo(x1, chartArea.top); ctx.stroke();
+          // Label
+          ctx.fillStyle = BORDER[sp] || 'rgba(180,180,180,0.6)';
+          ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(LABELS[sp] || sp, x0 + 4, chartArea.top + 12);
+        }
+        ctx.restore();
+      }
+    };
+
+    const cutoffPlugin = {
+      id: 'ev2Cutoff',
+      afterDatasetsDraw(chart) {
+        if (cutoffIdx < 0 || !currentDates.length) return;
+        const {ctx, chartArea, scales: {x}} = chart;
+        const xPos = x.getPixelForValue(cutoffIdx);
+        if (xPos < chartArea.left || xPos > chartArea.right) return;
+        ctx.save();
+        ctx.strokeStyle = '#ff922b'; ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(xPos, chartArea.top - 20); ctx.lineTo(xPos, chartArea.bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        // Handle box at top
+        ctx.fillStyle = '#ff922b';
+        const label = '⬦ Cutoff';
+        ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        const tw = ctx.measureText(label).width;
+        ctx.fillRect(xPos - tw/2 - 4, chartArea.top - 20, tw + 8, 16);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(label, xPos, chartArea.top - 7);
+        ctx.restore();
+      }
+    };
+
+    const selectionPlugin = {
+      id: 'ev2Selection',
+      afterDatasetsDraw(chart) {
+        if (!selectionActive || selStart < 0 || selEnd < 0) return;
+        const {ctx, chartArea, scales: {x}} = chart;
+        const lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+        const x0 = Math.max(x.getPixelForValue(lo), chartArea.left);
+        const x1 = Math.min(x.getPixelForValue(hi), chartArea.right);
+        if (x1 <= x0) return;
+        ctx.save();
+        ctx.fillStyle = 'rgba(124,110,246,0.10)';
+        ctx.fillRect(x0, chartArea.top, x1 - x0, chartArea.bottom - chartArea.top);
+        ctx.strokeStyle = 'rgba(124,110,246,0.40)'; ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(x0, chartArea.top, x1 - x0, chartArea.bottom - chartArea.top);
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    };
+
+    function renderChart() {
+      if (!Chart || !currentDates.length) return;
+      const labels = currentDates;
+      const datasets = [];
+      const useDualAxis = activeColumns.length === 2;
+
+      activeColumns.forEach((col, ci) => {
+        const vals = currentColumns[col];
+        if (!vals) return;
+        const color = PALETTE[ci % PALETTE.length];
+        datasets.push({
+          label: col,
+          data: vals,
+          borderColor: color,
+          backgroundColor: color + '18',
+          fill: ci === 0,
+          tension: 0.3,
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHitRadius: 8,
+          yAxisID: useDualAxis ? (ci === 0 ? 'y' : 'y1') : 'y',
+        });
+      });
+
+      let mi = 0;
+      for (const [mName, preds] of Object.entries(predictionData)) {
+        const color = MODEL_PALETTE[mi % MODEL_PALETTE.length];
+        const fullData = new Array(cutoffIdx).fill(null).concat(preds);
+        datasets.push({
+          label: '📈 ' + mName,
+          data: fullData,
+          borderColor: color,
+          backgroundColor: 'transparent',
+          borderWidth: 2.5,
+          borderDash: [5, 4],
+          pointRadius: 3,
+          pointBackgroundColor: color,
+          tension: 0.2,
+          fill: false,
+          spanGaps: false,
+          yAxisID: 'y',
+        });
+        mi++;
+      }
+
+      const xTickCb = (value, index) => {
+        const raw = typeof value === 'number' ? labels[value] : labels[index];
+        return raw ? fmtDate(raw) : '';
+      };
+
+      const scalesConfig = {
+        x: {
+          grid: { color: '#2e2e3844' },
+          ticks: { color: '#9090a0', maxTicksLimit: 12, callback: xTickCb, font: {size: 11} },
+        },
+        y: {
+          type: 'linear', display: true, position: 'left',
+          grid: { color: '#2e2e3844' },
+          ticks: { color: '#9090a0', font: {size: 11} },
+        },
+      };
+      if (useDualAxis) {
+        scalesConfig.y1 = {
+          type: 'linear', display: true, position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { color: PALETTE[1], font: {size: 11} },
+        };
+      }
+
+      if (!ev2Chart) {
+        ev2Chart = new Chart(chartCanvas, {
+          type: 'line',
+          data: { labels, datasets },
+          plugins: [splitZonePlugin, cutoffPlugin, selectionPlugin],
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            animation: { duration: 150 },
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: true, position: 'top',
+                labels: { color: '#9090a0', boxWidth: 14, padding: 10, font: {size: 11} } },
+              tooltip: {
+                backgroundColor: '#1a1a20ee', borderColor: '#2e2e38', borderWidth: 1,
+                titleColor: '#e8e8ec', bodyColor: '#c8c8d0', padding: 10, cornerRadius: 8,
+                position: 'nearest', xAlign: 'center', yAlign: 'bottom',
+              },
+            },
+            scales: scalesConfig,
+            layout: { padding: { top: 24 } },
+          },
+        });
+      } else {
+        ev2Chart.data.labels = labels;
+        ev2Chart.data.datasets = datasets;
+        ev2Chart.options.scales = scalesConfig;
+        ev2Chart.options.scales.x.ticks.callback = xTickCb;
+        ev2Chart.update('none');
+      }
+    }
+
+    // ——— Chart interaction ———
+    function getIdxAtPx(px) {
+      if (!ev2Chart || !ev2Chart.scales.x) return -1;
+      return Math.round(Math.max(0, Math.min(currentDates.length - 1, ev2Chart.scales.x.getValueForPixel(px))));
+    }
+    function isNearCutoff(px, py) {
+      if (!ev2Chart || cutoffIdx < 0) return false;
+      const area = ev2Chart.chartArea;
+      if (!area) return false;
+      const cx = ev2Chart.scales.x.getPixelForValue(cutoffIdx);
+      return Math.abs(px - cx) < 14 && py >= area.top - 24 && py <= area.bottom;
+    }
+
+    chartCanvas.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      const r = chartCanvas.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      if (!ev2Chart?.chartArea) return;
+      if (isNearCutoff(px, py)) { draggingCutoff = true; e.preventDefault(); }
+      else { selecting = true; selStart = getIdxAtPx(px); selEnd = selStart; selectionActive = false; }
+    });
+    chartCanvas.addEventListener('mousemove', e => {
+      const r = chartCanvas.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      if (draggingCutoff) { cutoffIdx = getIdxAtPx(px); predictionData = {}; renderChart(); return; }
+      if (selecting) { selEnd = getIdxAtPx(px); selectionActive = true; renderChart(); return; }
+      chartCanvas.style.cursor = isNearCutoff(px, py) ? 'col-resize' : 'crosshair';
+    });
+    function endDrag() {
+      if (draggingCutoff) draggingCutoff = false;
+      if (selecting) { selecting = false; if (selStart === selEnd) selectionActive = false; }
+    }
+    chartCanvas.addEventListener('mouseup', endDrag);
+    chartCanvas.addEventListener('mouseleave', endDrag);
+    chartCanvas.addEventListener('click', e => {
+      if (draggingCutoff || selecting) return;
+      const r = chartCanvas.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      if (!isNearCutoff(px, py) && selectionActive) {
+        const idx = getIdxAtPx(px);
+        const lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+        if (idx < lo || idx > hi) { selectionActive = false; selStart = -1; selEnd = -1; renderChart(); }
+      }
+    });
+
+    // ——— Context menu on selection ———
+    const ctxMenu = document.getElementById('ev2CtxMenu');
+
+    function hideCtxMenu() { ctxMenu.classList.remove('visible'); }
+
+    chartCanvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (!selectionActive || selStart < 0 || selEnd < 0) return;
+      const lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+      if (lo === hi) return;
+
+      // Position near cursor, keep inside viewport
+      const menuW = 220, menuH = 220;
+      let left = e.clientX + 4, top = e.clientY + 4;
+      if (left + menuW > window.innerWidth - 8) left = e.clientX - menuW - 4;
+      if (top + menuH > window.innerHeight - 8) top = e.clientY - menuH - 4;
+      ctxMenu.style.left = left + 'px';
+      ctxMenu.style.top  = top  + 'px';
+      ctxMenu.classList.add('visible');
+
+      // Update sub-labels with dates
+      const loDate = currentDates[lo] || '';
+      const hiDate = currentDates[hi] || '';
+      document.getElementById('ev2CtxZoom').querySelector('.ev2-ctx-icon').textContent = '🔍';
+      document.getElementById('ev2CtxSetRange').title = loDate + ' → ' + hiDate;
+      document.getElementById('ev2CtxCutoffStart').title = loDate;
+      document.getElementById('ev2CtxCutoffEnd').title = hiDate;
+    });
+
+    document.addEventListener('click', hideCtxMenu);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        hideCtxMenu();
+        document.getElementById('evalAiBackdrop').classList.remove('open');
+      }
+    });
+
+    document.getElementById('ev2CtxZoom').addEventListener('click', () => {
+      if (!selectionActive || selStart < 0 || selEnd < 0) return;
+      const lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+      if (dateFrom) dateFrom.value = currentDates[lo] || '';
+      if (dateTo) dateTo.value = currentDates[hi] || '';
+      selectionActive = false; selStart = -1; selEnd = -1;
+      predictionData = {};
+      loadData();
+      hideCtxMenu();
+    });
+
+    document.getElementById('ev2CtxSetRange').addEventListener('click', () => {
+      if (!selectionActive || selStart < 0 || selEnd < 0) return;
+      const lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+      if (dateFrom) dateFrom.value = currentDates[lo] || '';
+      if (dateTo) dateTo.value = currentDates[hi] || '';
+      predictionData = {};
+      loadData();
+      hideCtxMenu();
+    });
+
+    document.getElementById('ev2CtxCutoffStart').addEventListener('click', () => {
+      if (!selectionActive || selStart < 0 || selEnd < 0) return;
+      cutoffIdx = Math.min(selStart, selEnd);
+      predictionData = {};
+      renderChart();
+      hideCtxMenu();
+    });
+
+    document.getElementById('ev2CtxCutoffEnd').addEventListener('click', () => {
+      if (!selectionActive || selStart < 0 || selEnd < 0) return;
+      cutoffIdx = Math.max(selStart, selEnd);
+      predictionData = {};
+      renderChart();
+      hideCtxMenu();
+    });
+
+    document.getElementById('ev2CtxClear').addEventListener('click', () => {
+      selectionActive = false; selStart = -1; selEnd = -1;
+      renderChart();
+      hideCtxMenu();
+    });
+
+    // ——— AI Assistant dialog ———
+    const aiBackdrop  = document.getElementById('evalAiBackdrop');
+    const aiMessages  = document.getElementById('evalAiMessages');
+    const aiInput     = document.getElementById('evalAiInput');
+    const aiSendBtn   = document.getElementById('evalAiSend');
+    const aiTyping    = document.getElementById('evalAiTyping');
+    const aiCtxBar    = document.getElementById('evalAiCtxBar');
+    const aiModelSel  = document.getElementById('evalAiModelSel');
+    let aiCtxSnapshot = null; // {lo, hi, loDate, hiDate, cols, stats}
+
+    function computeSelectionStats(lo, hi) {
+      const stats = {};
+      for (const col of activeColumns) {
+        const vals = (currentColumns[col] || []).slice(lo, hi + 1).filter(v => v != null && !isNaN(v));
+        if (!vals.length) continue;
+        const sum  = vals.reduce((a, b) => a + b, 0);
+        const mean = sum / vals.length;
+        const min  = Math.min(...vals);
+        const max  = Math.max(...vals);
+        const sortedVals = [...vals].sort((a, b) => a - b);
+        const median = sortedVals[Math.floor(sortedVals.length / 2)];
+        // Linear trend slope (per step)
+        let slope = 0;
+        if (vals.length > 1) {
+          const n = vals.length;
+          const xMean = (n - 1) / 2;
+          let num = 0, den = 0;
+          vals.forEach((y, x) => { num += (x - xMean) * (y - mean); den += (x - xMean) ** 2; });
+          slope = den ? num / den : 0;
+        }
+        stats[col] = { mean, min, max, median, slope, n: vals.length };
+      }
+      return stats;
+    }
+
+    function openAiDialog() {
+      if (!selectionActive || selStart < 0 || selEnd < 0) return;
+      const lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+      const loDate = currentDates[lo] || '';
+      const hiDate = currentDates[hi] || '';
+      const stats  = computeSelectionStats(lo, hi);
+      aiCtxSnapshot = { lo, hi, loDate, hiDate, cols: [...activeColumns], stats, ds: getCurrentDs() };
+
+      // Render context bar
+      aiCtxBar.innerHTML = '';
+      const rangeChip = document.createElement('span');
+      rangeChip.className = 'eval-ai-ctx-chip';
+      rangeChip.innerHTML = '📅 ' + loDate + ' → ' + hiDate
+        + ' <span style="opacity:.6">(' + (hi - lo + 1) + ' pts)</span>';
+      aiCtxBar.appendChild(rangeChip);
+      for (const [col, s] of Object.entries(stats)) {
+        const st = document.createElement('span');
+        st.className = 'eval-ai-ctx-stat';
+        st.innerHTML = '<strong>' + col + ':</strong> avg ' + s.mean.toFixed(1)
+          + ', min ' + s.min.toFixed(1) + ', max ' + s.max.toFixed(1);
+        aiCtxBar.appendChild(st);
+      }
+
+      // Reset messages
+      aiMessages.innerHTML = '';
+      aiTyping.style.display = 'none';
+
+      // Opening system message
+      addAiMsg('system', buildOpeningMessage(loDate, hiDate, hi - lo + 1, stats));
+      aiInput.value = '';
+      aiBackdrop.classList.add('open');
+      setTimeout(() => aiInput.focus(), 80);
+    }
+
+    function buildOpeningMessage(from, to, nPts, stats) {
+      const model = aiModelSel.value;
+      const colNames = Object.keys(stats).join(', ') || 'selected columns';
+      let lines = [
+        '**Context loaded** — ' + nPts + ' data points from ' + from + ' to ' + to + '.',
+        'Columns in view: ' + colNames + '.',
+        '',
+        'I\'m running as a **mock** stub — responses simulate ' + model + ' but are generated locally. Real API integration is not yet wired up.',
+        '',
+        'What would you like to know about this period?',
+      ];
+      return lines.join('\n');
+    }
+
+    function addAiMsg(role, text) {
+      const div = document.createElement('div');
+      div.className = 'eval-ai-msg ' + role;
+      if (role === 'system') {
+        const lbl = document.createElement('div');
+        lbl.className = 'eval-ai-msg-label';
+        lbl.textContent = aiModelSel.value;
+        div.appendChild(lbl);
+      }
+      const body = document.createElement('div');
+      // Simple markdown-like: **bold**, newlines
+      body.innerHTML = text
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+      div.appendChild(body);
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+      return div;
+    }
+
+    // ——— Mock LLM response engine ———
+    const MOCK_RESPONSES = [
+      ctx => {
+        const s = Object.values(ctx.stats)[0];
+        if (!s) return null;
+        const col = Object.keys(ctx.stats)[0];
+        const trend = s.slope > 0 ? 'upward' : s.slope < 0 ? 'downward' : 'flat';
+        const pct = s.mean ? ((s.slope / s.mean) * 100).toFixed(2) : '—';
+        return 'Looking at **' + col + '** over ' + ctx.nPts + ' periods:\n\n'
+          + '• Trend direction: **' + trend + '** (slope ≈ ' + s.slope.toFixed(3) + '/step, ~' + pct + '% of mean)\n'
+          + '• Range: ' + s.min.toFixed(1) + ' – ' + s.max.toFixed(1) + ' (spread: ' + (s.max - s.min).toFixed(1) + ')\n'
+          + '• Average: **' + s.mean.toFixed(2) + '**, median: ' + s.median.toFixed(2) + '\n\n'
+          + (Math.abs(s.slope) > 0.01 * Math.abs(s.mean)
+              ? 'The trend is economically meaningful — worth investigating seasonality decomposition.'
+              : 'The series looks relatively stationary in this window.');
+      },
+      ctx => {
+        const cols = Object.keys(ctx.stats);
+        if (cols.length < 2) return null;
+        const [c1, c2] = cols;
+        const s1 = ctx.stats[c1], s2 = ctx.stats[c2];
+        return 'Comparing **' + c1 + '** and **' + c2 + '** in the selection:\n\n'
+          + '• ' + c1 + ' mean: ' + s1.mean.toFixed(2) + ', trend: ' + (s1.slope > 0 ? '↑' : '↓') + '\n'
+          + '• ' + c2 + ' mean: ' + s2.mean.toFixed(2) + ', trend: ' + (s2.slope > 0 ? '↑' : '↓') + '\n\n'
+          + 'They move in **' + (s1.slope * s2.slope > 0 ? 'the same direction' : 'opposite directions') + '** over this period. '
+          + 'A proper cross-correlation analysis would clarify the lag structure.';
+      },
+      ctx => {
+        const col = Object.keys(ctx.stats)[0] || 'sales';
+        const s = ctx.stats[col];
+        if (!s) return null;
+        const cv = s.mean ? ((s.max - s.min) / s.mean * 100).toFixed(1) : '—';
+        return 'Volatility assessment for **' + col + '**:\n\n'
+          + '• Coefficient of variation (range/mean): **' + cv + '%**\n'
+          + '• ' + (parseFloat(cv) > 30
+              ? 'High volatility — this period may contain promotions, external shocks, or seasonality peaks.'
+              : parseFloat(cv) > 10
+                ? 'Moderate volatility — typical for weekly/daily demand data.'
+                : 'Low volatility — the series is relatively stable here.') + '\n\n'
+          + 'If you\'re training a model, consider whether this window is representative of typical behavior.';
+      },
+      ctx => {
+        const nPts = ctx.nPts;
+        const model = ctx.model;
+        return 'From a **forecasting perspective** (' + model + '):\n\n'
+          + '• Window size: ' + nPts + ' points — '
+          + (nPts < 20 ? 'too short for reliable pattern extraction.' : nPts < 52 ? 'reasonable for short-term models.' : 'sufficient for seasonal decomposition.') + '\n'
+          + '• Suggested cutoff: place it at the **end of this selection** to evaluate model performance on this exact region.\n'
+          + '• If the model was trained before ' + ctx.loDate + ', predictions here are a true out-of-sample test.\n\n'
+          + 'Use the **Set cutoff** options in the right-click menu to reposition the cutoff line.';
+      },
+    ];
+
+    function generateMockResponse(userText, ctx) {
+      const lower = userText.toLowerCase();
+      let respFn = null;
+
+      if (/trend|slope|direction|going up|going down/.test(lower))   respFn = MOCK_RESPONSES[0];
+      else if (/compar|both|two|correlat/.test(lower))               respFn = MOCK_RESPONSES[1];
+      else if (/volatil|unstable|spike|noisy|variance/.test(lower))  respFn = MOCK_RESPONSES[2];
+      else if (/forecast|predict|model|cutoff/.test(lower))          respFn = MOCK_RESPONSES[3];
+      else {
+        // Round-robin on generic questions
+        respFn = MOCK_RESPONSES[Math.floor(Math.random() * MOCK_RESPONSES.length)];
+      }
+
+      const enrichedCtx = { ...ctx, nPts: ctx.hi - ctx.lo + 1, model: aiModelSel.value };
+      return (respFn && respFn(enrichedCtx)) || 'I can see ' + (ctx.hi - ctx.lo + 1) + ' data points from '
+        + ctx.loDate + ' to ' + ctx.hiDate + '. Could you be more specific about what you\'d like to analyze?';
+    }
+
+    async function sendAiMessage() {
+      const text = aiInput.value.trim();
+      if (!text || !aiCtxSnapshot) return;
+      aiInput.value = '';
+      aiSendBtn.disabled = true;
+      addAiMsg('user', text);
+
+      aiTyping.style.display = 'flex';
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+
+      // Simulate latency
+      const delay = 700 + Math.random() * 900;
+      await new Promise(r => setTimeout(r, delay));
+
+      aiTyping.style.display = 'none';
+      const response = generateMockResponse(text, aiCtxSnapshot);
+      addAiMsg('system', response);
+      aiSendBtn.disabled = false;
+      aiInput.focus();
+    }
+
+    aiSendBtn.addEventListener('click', sendAiMessage);
+    aiInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAiMessage(); }
+    });
+    document.getElementById('evalAiClose').addEventListener('click', () => aiBackdrop.classList.remove('open'));
+    aiBackdrop.addEventListener('click', e => { if (e.target === aiBackdrop) aiBackdrop.classList.remove('open'); });
+
+    document.getElementById('ev2CtxAskAI').addEventListener('click', () => {
+      openAiDialog();
+      hideCtxMenu();
+    });
+
+    // ——— Tab activation ———
+    async function onActivated() {
+      await refreshDatasets();
+      await loadModels();
+      if (getCurrentDs()) loadData();
+    }
+
+    window.__factorConstructorEval = { onActivated };
+  })();
+  </script>
+
+
 </body>
 </html>

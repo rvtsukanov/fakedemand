@@ -39,6 +39,12 @@ Web UI to build and preview a factor pipeline: drag factors from the bank, reord
 - `GET /api/factors` — list of factor types with id, name, and parameter schema (name, default, kind, type).
 - `POST /api/compute` — body: `{ "factors": [ { "id": "sales", "params": { "level": 100, "scale": 20 } }, ... ], "date_left", "date_right", "date_freq" }`. Returns `{ "dates", "series", "column_name", "columns" }` or `{ "error": "..." }`.
 
+## Workspace from description (LLM)
+
+- **Page**: Open `/workspace-generator` (or click "From description" in the sidebar). One text field: describe the workspace (hierarchies, factors, groups, dates). The app sends the text to an LLM (OpenAI) with the state schema; the generated JSON is saved as a new workspace and the app redirects to it.
+- **API key**: Set `OPENAI_API_KEY` in the server environment, or enter the key in the form (sent as `X-OpenAI-Key` header).
+- **Schema for LLM**: See `STATE_SCHEMA_LLM.md` — full JSON schema of state with few-shot examples for generating config from natural language.
+
 ## Notes
 
 - Factor order matters: dependencies and applicators (e.g. Sales multiplying OOS, Trend, Seasonality) are resolved by the existing `Row.activate_factors` logic.

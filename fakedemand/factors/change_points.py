@@ -30,5 +30,6 @@ class ChangePoints(Factor):
             [quotient] * (self.num_change_points - 1) + [self.num_points - quotient * (self.num_change_points - 1)])
 
     def build_own_values(self):
-        return np.array(
+        result = np.array(
             reduce(add, [[np.random.uniform(self.min_level, self.max_level)] * i for i in self.time_intervals()]))
+        return np.round(result, 3)

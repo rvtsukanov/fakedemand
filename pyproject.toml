@@ -36,6 +36,7 @@ constructor = [
     "flask>=2.0",
     "flask-cors>=3.0",
     "openpyxl>=3.0",
+    "openai>=1.0",
 ]
 dev = [
     "pytest>=6.0",
@@ -43,6 +44,9 @@ dev = [
     "black>=21.0",
     "flake8>=3.8",
     "mypy>=0.800",
+]
+e2e = [
+    "playwright>=1.30",
 ]
 
 [project.scripts]

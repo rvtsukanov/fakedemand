@@ -26,4 +26,5 @@ class OOS(Factor):
     def build_own_values(self):
         mask = np.random.binomial(self.base ** self.precision, self.proba_oos,
                                   self.num_points) / self.base ** self.precision
-        return np.where(mask > self.proba_oos, 1, mask)
+        result = np.where(mask > self.proba_oos, 1, mask)
+        return np.round(result, 3)

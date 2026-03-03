@@ -29,9 +29,9 @@ class Elasticity(Factor):
         super().__init__()
 
     def build_own_values(self):
-        self.price_samples = np.random.choice(self.price_list, size=self.num_points, p=self.probs)
-        return self.q_p(self.price_samples / self.base_price)
+        self.price_samples = np.round(np.random.choice(self.price_list, size=self.num_points, p=self.probs), 3)
+        return np.round(self.q_p(self.price_samples / self.base_price), 3)
 
 
     def feature_view(self):
-        return self.price_samples 
+        return np.round(self.price_samples, 3) 

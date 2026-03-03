@@ -34,9 +34,14 @@ class Sales(Factor):
         super().__init__()
 
     def build_own_values(self):
-        return np.random.normal(self.level, self.scale, self.num_points)
+        return np.round(np.random.normal(self.level, self.scale, self.num_points)).astype(int)
+
+    def apply(self):
+        super().apply()
+        self.processed_values = np.round(self.processed_values).astype(int)
+        return self.processed_values
 
     def feature_view(self):
-        """Return sales values rounded to 2 decimal places."""
-        return np.round(self.own_values, 2)
+        """Return sales values as-is (no type conversion)."""
+        return self.processed_values
     

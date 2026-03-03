@@ -233,7 +233,7 @@ class Seasonality(Factor):
             # Combine with existing values (multiplicative combination)
             values *= seasonal_pattern
         
-        return values
+        return np.round(values, 3)
 
     def get_peak_info(self) -> Dict[str, Any]:
         """Get information about the configured peaks."""

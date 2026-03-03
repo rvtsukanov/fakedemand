@@ -34,10 +34,10 @@ class Noise(Factor):
         """Generate noise values based on the specified type and level."""
         if self.noise_type == 'normal':
             # Normal distribution noise
-            return np.random.normal(0, self.noise_level, self.num_points)
+            return np.round(np.random.normal(0, self.noise_level, self.num_points), 3)
         elif self.noise_type == 'uniform':
             # Uniform distribution noise
-            return np.random.uniform(-self.noise_level, self.noise_level, self.num_points)
+            return np.round(np.random.uniform(-self.noise_level, self.noise_level, self.num_points), 3)
         elif self.noise_type == 'poisson':
             # Poisson distribution noise (always positive)
             return np.random.poisson(self.noise_level, self.num_points)
