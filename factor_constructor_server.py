@@ -44,6 +44,20 @@ if str(ROOT) not in sys.path:
 DB_PATH = ROOT / "factor_state.db"
 
 from fakedemand.series import Row
+from fakedemand.training import (
+    add_calendar_features as _add_calendar_features,
+    expand_for_horizons as _expand_for_horizons,
+    build_calendar_features_map as _build_calendar_features_map,
+    prepare_and_fit,
+    validate_uri_allowlist as _validate_uri_allowlist,
+)
+try:
+    from fakedemand.tasks.train import celery_app as _celery_app, train_model_task as _train_model_task
+    _CELERY_OK = True
+except ImportError:
+    _celery_app = None
+    _train_model_task = None
+    _CELERY_OK = False
 from fakedemand.factors import (
     OOS,
     LinearTrend,
@@ -1413,6 +1427,14 @@ def api_dataset_generate():
 
         if selected_columns:
             keep = [c for c in selected_columns if c in df.columns]
+            if mode == "memory":
+                for dc in derived_columns:
+                    n = dc.get("name")
+                    if n and n in df.columns and n not in keep:
+                        keep.append(n)
+                for cf in calendar_features:
+                    if cf in df.columns and cf not in keep:
+                        keep.append(cf)
             if "__split__" in df.columns and "__split__" not in keep:
                 keep.append("__split__")
             df = df[keep]
@@ -1422,6 +1444,27 @@ def api_dataset_generate():
             _dataset_store[key] = df
             size_mb = round(df.memory_usage(deep=True).sum() / 1024 / 1024, 2)
             return jsonify({"ok": True, "mode": "memory", "name": key, "rows": len(df), "columns": len(df.columns), "size_mb": size_mb})
+        elif mode == "uri":
+            try:
+                import fsspec  # noqa: F401 - for s3:// etc.
+            except ImportError:
+                return jsonify({"error": "mode=uri requires fsspec. Install: pip install fsspec"}), 500
+            output_prefix = config.get("dataset_output_uri") or os.getenv("DATASET_OUTPUT_URI_PREFIX", "file:///tmp/fakedemand_datasets")
+            output_prefix = output_prefix.rstrip("/")
+            name = config.get("name", "dataset")
+            ts = datetime.datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+            dataset_uri = f"{output_prefix}/{name}_{ts}.parquet"
+            df.to_parquet(dataset_uri, index=False)
+            size_bytes = df.memory_usage(deep=True).sum()
+            return jsonify({
+                "ok": True,
+                "mode": "uri",
+                "dataset_uri": dataset_uri,
+                "name": name,
+                "rows": len(df),
+                "columns": len(df.columns),
+                "size_bytes": int(size_bytes),
+            })
         else:
             buf = BytesIO()
             if fmt == "xlsx":
@@ -1499,197 +1542,44 @@ _run_counter = 0
 CALENDAR_FEATURES_MAP: Dict[str, Any] = {}  # populated below after pd is available
 
 
-def _build_calendar_features_map():
-    return {
-        "day_of_week":  lambda d: d.dt.dayofweek.astype(int),
-        "day_of_month": lambda d: d.dt.day.astype(int),
-        "month":        lambda d: d.dt.month.astype(int),
-        "week_of_year": lambda d: d.dt.isocalendar().week.astype(int),
-        "quarter":      lambda d: d.dt.quarter.astype(int),
-        "is_weekend":   lambda d: (d.dt.dayofweek >= 5).astype(int),
-        "year":         lambda d: d.dt.year.astype(int),
-    }
-
-
-def _add_calendar_features(df: pd.DataFrame, features: List[str], date_col: str = "date") -> pd.DataFrame:
-    if not features or date_col not in df.columns:
-        return df
-    cmap = _build_calendar_features_map()
-    dates = pd.to_datetime(df[date_col])
-    for feat in features:
-        if feat in cmap:
-            df = df.copy()
-            df[feat] = cmap[feat](dates)
-    return df
-
-
-def _expand_for_horizons(
-    df: pd.DataFrame,
-    target: str,
-    horizon: int,
-    future_features: Optional[List[str]] = None,
-    date_col: str = "date",
-) -> pd.DataFrame:
-    """
-    Direct multi-step expansion: for each row at time t, create N copies.
-      - horizon = h (feature, value 1..N)
-      - target  = target[t+h] (shifted within entity groups)
-      - future_features = features whose value at t+h is used (known at forecast date)
-    Rows where shifted target is NaN are dropped.
-    """
-    if horizon <= 1:
-        out = df.copy()
-        out["horizon"] = 1
-        return out
-    future_features = [f for f in (future_features or []) if f in df.columns and f != target]
-    entity_cols = [c for c in df.columns
-                   if c not in (date_col, target, "__split__")
-                   and (c.endswith("_id") or "_level_" in c or c == "id")]
-    parts = []
-    for h in range(1, horizon + 1):
-        part = df.copy()
-        part["horizon"] = h
-        if entity_cols and date_col in df.columns:
-            part = part.sort_values(entity_cols + [date_col])
-            part[target] = part.groupby(entity_cols)[target].shift(-h)
-            for feat in future_features:
-                part[feat] = part.groupby(entity_cols)[feat].shift(-h)
-        else:
-            if date_col in df.columns:
-                part = part.sort_values(date_col)
-            part[target] = part[target].shift(-h)
-            for feat in future_features:
-                part[feat] = part[feat].shift(-h)
-        parts.append(part)
-    result = pd.concat(parts, ignore_index=True)
-    result = result.dropna(subset=[target]).reset_index(drop=True)
-    return result
-
-
 def _next_run_id() -> str:
     global _run_counter
     _run_counter += 1
     return f"run_{_run_counter:04d}"
 
 
-def _compute_ml_metrics(y_true, y_pred, metric_names):
-    yt = np.asarray(y_true, dtype=float)
-    yp = np.asarray(y_pred, dtype=float)
-    mask = np.isfinite(yt) & np.isfinite(yp)
-    yt, yp = yt[mask], yp[mask]
-    if len(yt) == 0:
-        return {m: None for m in metric_names}
-    out = {}
-    for m in metric_names:
-        if m == "mse":
-            out[m] = round(float(np.mean((yt - yp) ** 2)), 6)
-        elif m == "rmse":
-            out[m] = round(float(np.sqrt(np.mean((yt - yp) ** 2))), 6)
-        elif m == "mae":
-            out[m] = round(float(np.mean(np.abs(yt - yp))), 6)
-        elif m == "r2":
-            ss_res = float(np.sum((yt - yp) ** 2))
-            ss_tot = float(np.sum((yt - np.mean(yt)) ** 2))
-            out[m] = round(1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0, 6)
-        elif m == "mape":
-            nz = yt != 0
-            out[m] = round(float(np.mean(np.abs((yt[nz] - yp[nz]) / yt[nz])) * 100), 4) if nz.any() else None
-    return out
-
-
 def _train_worker(run_id: str) -> None:
     run = _model_runs[run_id]
     try:
-        model_type = run["model_type"]
-        params = run["params"]
         df_train = run.pop("_df_train")
         df_val = run.pop("_df_val")
-        target = run["target"]
-        features = run["features"]
-        loss = run["loss"]
-        all_metrics = list(set(run["metrics_requested"]) | {loss})
-
-        if model_type == "moving_average":
-            window = max(1, int(params.get("window_size", 7)))
-            y_train = df_train[target].values.astype(float)
-            y_pred_tr = pd.Series(y_train).shift(1).rolling(window=window, min_periods=1).mean().values
-            entry: Dict[str, Any] = {
-                "iteration": 1,
-                "train": _compute_ml_metrics(y_train, y_pred_tr, all_metrics),
-            }
-            if len(df_val):
-                y_val = df_val[target].values.astype(float)
-                full = np.concatenate([y_train, y_val])
-                full_pred = pd.Series(full).shift(1).rolling(window=window, min_periods=1).mean().values
-                entry["val"] = _compute_ml_metrics(y_val, full_pred[len(y_train):], all_metrics)
-            run["metrics_history"].append(entry)
-            run["_model_obj"] = {"type": "moving_average", "window": window}
-
-        else:
-            # Auto-encode categorical/string features as integers
-            for col in features:
-                if not pd.api.types.is_numeric_dtype(df_train[col]):
-                    all_vals = pd.concat([df_train[col], df_val[col]]) if len(df_val) else df_train[col]
-                    cat = pd.Categorical(all_vals)
-                    df_train[col] = pd.Categorical(df_train[col], categories=cat.categories).codes
-                    if len(df_val):
-                        df_val[col] = pd.Categorical(df_val[col], categories=cat.categories).codes
-
-            X_train = df_train[features].values.astype(float)
-            y_train = df_train[target].values.astype(float)
-            X_val = df_val[features].values.astype(float) if len(df_val) else None
-            y_val = df_val[target].values.astype(float) if len(df_val) else None
-
-            if model_type == "linear_regression":
-                model = _LR(fit_intercept=params.get("fit_intercept", True))
-                model.fit(X_train, y_train)
-                entry = {"iteration": 1, "train": _compute_ml_metrics(y_train, model.predict(X_train), all_metrics)}
-                if X_val is not None:
-                    entry["val"] = _compute_ml_metrics(y_val, model.predict(X_val), all_metrics)
-                run["metrics_history"].append(entry)
-                run["_model_obj"] = model
-
-            elif model_type == "lightgbm":
-                n_est = max(1, int(params.get("n_estimators", 100)))
-                lgb_params = {
-                    "n_estimators": n_est,
-                    "learning_rate": float(params.get("learning_rate", 0.1)),
-                    "max_depth": int(params.get("max_depth", -1)),
-                    "num_leaves": int(params.get("num_leaves", 31)),
-                    "verbose": -1,
-                    "n_jobs": -1,
-                }
-                obj_map = {"mse": "regression", "mae": "regression_l1", "rmse": "regression"}
-                lgb_params["objective"] = obj_map.get(loss, "regression")
-                model = lgb.LGBMRegressor(**lgb_params)
-                interval = max(1, n_est // 50)
-
-                def _lgb_cb(env):
-                    it = env.iteration
-                    if it % interval != 0 and it != n_est - 1:
-                        return
-                    booster = env.model
-                    tr_pred = booster.predict(X_train)
-                    e: Dict[str, Any] = {
-                        "iteration": it + 1,
-                        "train": _compute_ml_metrics(y_train, tr_pred, all_metrics),
-                    }
-                    if X_val is not None:
-                        e["val"] = _compute_ml_metrics(y_val, booster.predict(X_val), all_metrics)
-                    run["metrics_history"].append(e)
-
-                _lgb_cb.order = 100  # type: ignore[attr-defined]
-                model.fit(X_train, y_train, callbacks=[_lgb_cb])
-                run["_model_obj"] = model
-
-        # MLflow logging
+        df = pd.concat([df_train, df_val], ignore_index=True)
+        model_obj, metrics_history = prepare_and_fit(
+            df,
+            model_type=run["model_type"],
+            target=run["target"],
+            features=run["features"],
+            params=run["params"],
+            loss=run["loss"],
+            metrics_requested=run["metrics_requested"],
+            forecast_horizon=run.get("forecast_horizon", 1),
+            calendar_features=run.get("calendar_features") or [],
+            future_features=run.get("future_features") or [],
+        )
+        run["metrics_history"] = metrics_history
+        run["_model_obj"] = model_obj
         if _MLFLOW_OK:
             try:
                 mlflow.set_tracking_uri(f"file://{ROOT / 'mlruns'}")
                 mlflow.set_experiment("factor_constructor")
-                with mlflow.start_run(run_name=f"{model_type}_{run_id}") as mlrun:
-                    mlflow.log_params({**params, "model_type": model_type, "target": target, "loss": loss})
-                    final = run["metrics_history"][-1] if run["metrics_history"] else {}
+                with mlflow.start_run(run_name=f"{run['model_type']}_{run_id}") as mlrun:
+                    mlflow.log_params({
+                        **run["params"],
+                        "model_type": run["model_type"],
+                        "target": run["target"],
+                        "loss": run["loss"],
+                    })
+                    final = metrics_history[-1] if metrics_history else {}
                     for split in ("train", "val"):
                         for k, v in final.get(split, {}).items():
                             if v is not None:
@@ -1697,7 +1587,6 @@ def _train_worker(run_id: str) -> None:
                     run["mlflow_run_id"] = mlrun.info.run_id
             except Exception as exc:
                 print(f"[models] MLflow logging failed: {exc}", file=sys.stderr)
-
         run["status"] = "completed"
     except Exception as exc:
         import traceback
@@ -1756,9 +1645,55 @@ def api_models_datasets():
     return jsonify({"datasets": out})
 
 
+def _train_allowlist_prefixes():
+    raw = os.getenv("DATASET_URI_ALLOWLIST", "").strip()
+    if not raw:
+        return []
+    return [p.strip() for p in raw.split(",") if p.strip()]
+
+
 @app.route("/api/models/train", methods=["POST"])
 def api_models_train():
     data = request.get_json() or {}
+    dataset_uri = data.get("dataset_uri")
+
+    # Async path: train from dataset_uri (Celery)
+    if dataset_uri:
+        if not _CELERY_OK:
+            return jsonify({"error": "Async training (dataset_uri) requires celery. Install: pip install celery[redis]"}), 503
+        model_type = data.get("model_type", "lightgbm")
+        if model_type not in ("linear_regression", "lightgbm", "moving_average"):
+            return jsonify({"error": f"Unknown model_type: {model_type}"}), 400
+        if model_type == "lightgbm" and not _LGB_OK:
+            return jsonify({"error": "LightGBM is not installed"}), 400
+        if model_type == "linear_regression" and not _SKLEARN_OK:
+            return jsonify({"error": "scikit-learn is not installed"}), 400
+        target = data.get("target", "")
+        if not target:
+            return jsonify({"error": "Target column required"}), 400
+        allowlist = _train_allowlist_prefixes()
+        if allowlist and not _validate_uri_allowlist(dataset_uri, allowlist):
+            return jsonify({"error": f"dataset_uri not in allowlist"}), 400
+        model_output_uri = data.get("model_output_uri") or os.getenv("MODEL_OUTPUT_URI_PREFIX", "file:///tmp/fakedemand_models")
+        if allowlist and not _validate_uri_allowlist(model_output_uri, allowlist):
+            return jsonify({"error": "model_output_uri not in allowlist"}), 400
+        payload = {
+            "dataset_uri": dataset_uri,
+            "model_type": model_type,
+            "target": target,
+            "features": data.get("features", []),
+            "params": data.get("params", {}),
+            "loss": data.get("loss", "mse"),
+            "metrics": data.get("metrics", ["mse", "mae"]),
+            "forecast_horizon": data.get("forecast_horizon", 1),
+            "calendar_features": data.get("calendar_features", []),
+            "future_features": data.get("future_features", []),
+            "model_output_uri": model_output_uri,
+        }
+        result = _train_model_task.delay(payload)
+        return jsonify({"task_id": result.id, "status": "queued"}), 202
+
+    # In-process path: train from in-memory dataset
     ds_name = data.get("dataset")
     if not ds_name or ds_name not in _dataset_store:
         return jsonify({"error": f'Dataset "{ds_name}" not in memory. Generate it on the Dataset tab with "Load to memory" first.'}), 400
@@ -1849,23 +1784,44 @@ def api_models_train():
 @app.route("/api/models/status/<run_id>", methods=["GET"])
 def api_models_status(run_id):
     run = _model_runs.get(run_id)
-    if not run:
-        return jsonify({"error": "Run not found"}), 404
-    return jsonify({
-        "run_id": run_id,
-        "status": run["status"],
-        "model_type": run["model_type"],
-        "params": run["params"],
-        "target": run["target"],
-        "features": run["features"],
-        "loss": run["loss"],
-        "metrics_requested": run["metrics_requested"],
-        "metrics_history": run["metrics_history"],
-        "train_rows": run.get("train_rows", 0),
-        "val_rows": run.get("val_rows", 0),
-        "error": run["error"],
-        "mlflow_run_id": run.get("mlflow_run_id"),
-    })
+    if run:
+        return jsonify({
+            "run_id": run_id,
+            "status": run["status"],
+            "model_type": run["model_type"],
+            "params": run["params"],
+            "target": run["target"],
+            "features": run["features"],
+            "loss": run["loss"],
+            "metrics_requested": run["metrics_requested"],
+            "metrics_history": run["metrics_history"],
+            "train_rows": run.get("train_rows", 0),
+            "val_rows": run.get("val_rows", 0),
+            "error": run["error"],
+            "mlflow_run_id": run.get("mlflow_run_id"),
+        })
+    # Celery async task status
+    if _CELERY_OK and _celery_app:
+        ar = _celery_app.AsyncResult(run_id)
+        if ar.state in ("PENDING", "STARTED"):
+            return jsonify({"task_id": run_id, "status": ar.state.lower()})
+        if ar.state == "SUCCESS" and ar.ready():
+            res = ar.result
+            if isinstance(res, dict):
+                return jsonify({
+                    "task_id": run_id,
+                    "status": "completed" if res.get("ok") else "failed",
+                    "model_uri": res.get("model_uri"),
+                    "metrics": res.get("metrics"),
+                    "metrics_history": res.get("metrics_history"),
+                    "duration_sec": res.get("duration_sec"),
+                    "error": res.get("error"),
+                    "error_code": res.get("error_code"),
+                })
+            return jsonify({"task_id": run_id, "status": "completed", "result": res})
+        if ar.state == "FAILURE":
+            return jsonify({"task_id": run_id, "status": "failed", "error": str(ar.result)})
+    return jsonify({"error": "Run not found"}), 404
 
 
 @app.route("/api/models/save/<run_id>", methods=["POST"])
