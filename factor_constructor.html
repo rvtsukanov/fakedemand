@@ -1184,7 +1184,7 @@
     .export-actions { display: flex; gap: 10px; }
 
     /* ——— Dataset tab ——— */
-    #screenDataset { padding: 20px; overflow-y: auto; flex-direction: column; }
+    #screenTraining { padding: 20px; overflow-y: auto; flex-direction: column; }
     .ds-body { max-width: 1200px; width: 100%; }
     .ds-section { margin-bottom: 24px; }
     .ds-section-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
@@ -1403,8 +1403,7 @@
     .ds-mem-text { white-space: nowrap; }
     .ds-generate-status { font-size: 12px; color: var(--textMuted); margin-top: 8px; }
 
-    /* ——— Models tab ——— */
-    #screenModels { padding: 20px; overflow-y: auto; flex-direction: column; }
+    /* ——— ML config sections (inside Training tab) ——— */
     .ml-body { max-width: 1200px; width: 100%; }
     .ml-section { margin-bottom: 28px; }
     .ml-section-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
@@ -1619,6 +1618,80 @@
     }
     .ml-empty-state p { margin: 6px 0; }
     .ml-empty-state .ml-empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .btn-lg { padding: 10px 24px; font-size: 14px; }
+
+    /* ——— Runs tab ——— */
+    #screenRuns { padding: 20px; overflow-y: auto; flex-direction: column; }
+    .runs-body { max-width: 1400px; width: 100%; }
+    .runs-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .runs-title { font-size: 16px; font-weight: 600; color: var(--text); margin: 0; }
+    .runs-empty { text-align: center; padding: 60px 20px; color: var(--textMuted); }
+    .runs-empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+
+    .runs-layout { display: flex; gap: 20px; min-height: 0; flex: 1; }
+    .runs-list {
+      width: 340px; min-width: 300px; flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto; max-height: calc(100vh - 120px);
+    }
+    .runs-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .runs-card:hover { border-color: var(--accent); }
+    .runs-card.selected { border-color: var(--accent); background: rgba(124,110,246,0.08); }
+    .runs-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .runs-card-model { font-size: 13px; font-weight: 600; color: var(--text); }
+    .runs-card-id { font-size: 11px; color: var(--textMuted); margin-left: auto; }
+    .runs-card-meta { font-size: 11px; color: var(--textMuted); display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .runs-status {
+      font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .runs-status.running { background: rgba(255,170,51,0.2); color: #ffaa33; }
+    .runs-status.completed { background: rgba(93,206,138,0.2); color: #5dce8a; }
+    .runs-status.failed { background: rgba(232,93,93,0.2); color: #e85d5d; }
+
+    .runs-detail {
+      flex: 1; min-width: 0; overflow-y: auto; max-height: calc(100vh - 120px);
+    }
+    .runs-detail-placeholder {
+      padding: 60px 20px; text-align: center; color: var(--textMuted); font-size: 13px;
+    }
+    .runs-detail-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .runs-detail-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .runs-detail-status-badge { /* uses .runs-status classes */ }
+    .runs-detail-info { font-size: 12px; color: var(--textMuted); }
+
+    .runs-section-title { font-size: 13px; font-weight: 600; color: var(--text); margin: 16px 0 8px; }
+    .runs-chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+    .runs-chart-wrap canvas { width: 100% !important; height: 200px !important; }
+
+    .runs-log-container {
+      background: #0a0a0f; border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 11px; line-height: 1.6;
+      max-height: 300px; overflow-y: auto; color: #8a8a9a;
+    }
+    .runs-log-line { white-space: pre-wrap; word-break: break-all; }
+    .runs-log-line.error { color: var(--danger); }
+    .runs-log-line.warn { color: #ffaa33; }
+    .runs-log-line .log-ts { color: #555568; margin-right: 6px; }
+
+    .runs-results { margin-top: 16px; }
+    .runs-save-row {
+      display: flex; gap: 8px; align-items: center; margin-top: 10px;
+    }
+    .runs-save-row input[type="text"] {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 12px; font-size: 13px; flex: 1; max-width: 300px;
+    }
+    .runs-save-status { font-size: 12px; }
+    .runs-save-status.ok { color: var(--success); }
+    .runs-save-status.err { color: var(--danger); }
 
     /* ——— Evaluation tab ——— */
     #screenEvaluation { flex-direction: column; overflow: hidden; }
@@ -1974,8 +2047,8 @@
       <button type="button" class="menu-item" data-screen="hier" title="Hierarchy editor">Hier</button>
       <button type="button" class="menu-item" data-screen="groups" title="Groups">Groups</button>
       <button type="button" class="menu-item" data-screen="export" title="Export">Export</button>
-      <button type="button" class="menu-item" data-screen="dataset" title="Prepare ML dataset">Dataset</button>
-      <button type="button" class="menu-item" data-screen="models" title="Train ML models">Models</button>
+      <button type="button" class="menu-item" data-screen="training" title="Configure & train ML models">Training</button>
+      <button type="button" class="menu-item" data-screen="runs" title="Training runs & logs">Runs</button>
       <button type="button" class="menu-item" data-screen="evaluation" title="Evaluate models on test data">Eval</button>
       <a href="workspace-generator" class="menu-item" style="text-decoration: none; margin-top: auto;" title="Create workspace from text description (LLM)">From description</a>
     </nav>
@@ -2246,8 +2319,8 @@
         </div>
       </div>
 
-      <!-- Dataset: ML dataset preparation -->
-      <div class="screen" id="screenDataset">
+      <!-- Training: unified ML config + dataset preparation -->
+      <div class="screen" id="screenTraining">
         <div class="ds-body">
           <p class="ds-error" id="dsError"></p>
 
@@ -2352,56 +2425,32 @@
             </div>
             <div class="ds-generate-status" id="dsGenerateStatus"></div>
           </section>
-        </div>
-      </div>
 
-      <!-- Models: ML model training -->
-      <div class="screen" id="screenModels">
-        <div class="ml-body">
+          <!-- ═══ ML Configuration (merged from Models tab) ═══ -->
           <p class="ml-error" id="mlError"></p>
 
-          <!-- Dataset controls -->
-          <div class="ml-quickgen">
-            <span class="ml-quickgen-label">Dataset:</span>
-            <button type="button" class="btn btn-secondary" id="mlRefreshDsBtn" title="Refresh dataset list">↻ Refresh</button>
-            <span class="ml-quickgen-status" id="mlQuickGenStatus"></span>
-          </div>
-
-          <div class="ml-empty-state" id="mlEmptyState" style="display:none">
-            <p class="ml-empty-title">No datasets in memory</p>
-            <p>Go to the <strong>Dataset</strong> tab and click <strong>⚡ Generate &amp; Load to Memory</strong>.</p>
-          </div>
-
-          <!-- 1. Dataset selection -->
-          <section class="ml-section" id="mlDsSec">
-            <h2 class="ml-section-title">Dataset</h2>
-            <div class="ml-ds-row">
-              <select id="mlDatasetSel"><option value="">— no datasets in memory —</option></select>
-              <div class="ml-ds-info" id="mlDsInfo"></div>
-            </div>
-          </section>
-
-          <!-- 2. Target & Features (auto from Dataset tab) -->
-          <section class="ml-section" id="mlColsSec" style="display:none">
+          <!-- Target & Features -->
+          <section class="ml-section" id="mlColsSec">
             <h2 class="ml-section-title">Target & Features</h2>
+            <p class="ml-feat-hint" style="margin-bottom:8px">Generate &amp; load dataset to memory first, then select target below.</p>
             <div class="ml-cols-row">
               <div class="ml-col-group">
                 <label class="ml-label">Target (y)</label>
-                <select id="mlTargetSel"><option value="">— select —</option></select>
+                <select id="mlTargetSel"><option value="">— generate dataset first —</option></select>
               </div>
             </div>
             <div class="ml-feat-summary" id="mlFeatSummary"></div>
           </section>
 
-          <!-- 3. Model selection -->
-          <section class="ml-section" id="mlModelSec" style="display:none">
+          <!-- Model selection -->
+          <section class="ml-section" id="mlModelSec">
             <h2 class="ml-section-title">Model</h2>
             <div class="ml-model-cards" id="mlModelCards"></div>
             <div class="ml-params-area" id="mlParamsArea"></div>
           </section>
 
-          <!-- 4. Loss & Metrics -->
-          <section class="ml-section" id="mlLmSec" style="display:none">
+          <!-- Loss & Metrics -->
+          <section class="ml-section" id="mlLmSec">
             <h2 class="ml-section-title">Loss & Metrics</h2>
             <div class="ml-lm-row">
               <div class="ml-lm-group">
@@ -2415,8 +2464,8 @@
             </div>
           </section>
 
-          <!-- 4b. Forecast Horizon -->
-          <section class="ml-section" id="mlHorizonSec" style="display:none">
+          <!-- Forecast Horizon -->
+          <section class="ml-section" id="mlHorizonSec">
             <h2 class="ml-section-title">Forecast Horizon</h2>
             <div class="ml-horizon-row">
               <label class="ml-label" style="white-space:nowrap">Steps ahead (N)</label>
@@ -2434,29 +2483,76 @@
             </p>
           </section>
 
-          <!-- 5. Train -->
-          <section class="ml-section" id="mlTrainSec" style="display:none">
+          <!-- Train -->
+          <section class="ml-section" id="mlTrainSec">
             <div class="ml-train-row">
-              <button type="button" class="btn btn-primary" id="mlTrainBtn">Train Model</button>
+              <button type="button" class="btn btn-primary btn-lg" id="mlTrainBtn">⚡ Generate &amp; Train</button>
               <span class="ml-train-status" id="mlTrainStatus"></span>
-            </div>
-            <div class="ml-chart-wrap" id="mlChartWrap">
-              <canvas id="mlChart"></canvas>
             </div>
           </section>
 
-          <!-- 6. Results + Save -->
-          <section class="ml-section ml-results" id="mlResultsSec">
-            <h2 class="ml-section-title">Results</h2>
-            <div class="ml-results-table-wrap">
-              <table class="ml-results-table" id="mlResultsTable"></table>
+        </div>
+      </div>
+
+      <!-- Runs: training queue with real-time logs -->
+      <div class="screen" id="screenRuns">
+        <div class="runs-body">
+          <div class="runs-header">
+            <h2 class="runs-title">Training Runs</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="runsRefreshBtn">↻ Refresh</button>
+          </div>
+
+          <div class="runs-empty" id="runsEmpty">
+            <p class="runs-empty-title">No training runs yet</p>
+            <p>Go to the <strong>Training</strong> tab to configure and start a training run.</p>
+          </div>
+
+          <div class="runs-layout" id="runsLayout" style="display:none">
+            <!-- Left: run list -->
+            <div class="runs-list" id="runsList"></div>
+
+            <!-- Right: detail panel -->
+            <div class="runs-detail" id="runsDetail">
+              <div class="runs-detail-placeholder" id="runsDetailPlaceholder">
+                Select a run from the list to view details.
+              </div>
+
+              <div class="runs-detail-content" id="runsDetailContent" style="display:none">
+                <div class="runs-detail-header">
+                  <span class="runs-detail-title" id="runsDetailTitle"></span>
+                  <span class="runs-detail-status-badge" id="runsDetailStatusBadge"></span>
+                  <span class="runs-detail-info" id="runsDetailInfo"></span>
+                </div>
+
+                <!-- Metrics chart -->
+                <div class="runs-chart-section">
+                  <h3 class="runs-section-title">Metrics</h3>
+                  <div class="runs-chart-wrap" id="runsChartWrap">
+                    <canvas id="runsChart"></canvas>
+                  </div>
+                </div>
+
+                <!-- Real-time logs -->
+                <div class="runs-logs-section">
+                  <h3 class="runs-section-title">Worker Logs</h3>
+                  <div class="runs-log-container" id="runsLogContainer"></div>
+                </div>
+
+                <!-- Results + Save -->
+                <div class="runs-results" id="runsResults" style="display:none">
+                  <h3 class="runs-section-title">Final Results</h3>
+                  <div class="ml-results-table-wrap">
+                    <table class="ml-results-table" id="runsResultsTable"></table>
+                  </div>
+                  <div class="runs-save-row">
+                    <input type="text" id="runsModelName" placeholder="Model name…">
+                    <button type="button" class="btn btn-primary" id="runsSaveBtn">Save Model</button>
+                    <span class="runs-save-status" id="runsSaveStatus"></span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="ml-save-row">
-              <input type="text" id="mlModelName" placeholder="Model name…">
-              <button type="button" class="btn btn-primary" id="mlSaveBtn">Save Model</button>
-              <span class="ml-save-status" id="mlSaveStatus"></span>
-            </div>
-          </section>
+          </div>
 
         </div>
       </div>
@@ -2505,7 +2601,7 @@
             <div class="eval2-chart-panel">
               <div class="eval2-empty" id="ev2Empty">
                 Select a dataset loaded to memory to begin.<br>
-                <small>Go to <strong>Dataset</strong> tab → set mode to <em>Load to memory</em> → Generate Dataset.</small>
+                <small>Go to <strong>Training</strong> tab → click <em>⚡ Generate &amp; Train</em> to create a dataset and start training.</small>
               </div>
               <div class="eval2-chart-wrap" id="ev2ChartWrap" style="display:none">
                 <canvas id="ev2Chart"></canvas>
@@ -2796,11 +2892,11 @@
           if (screenId === 'export' && window.__factorConstructorExport && typeof window.__factorConstructorExport.onActivated === 'function') {
             window.__factorConstructorExport.onActivated();
           }
-          if (screenId === 'dataset' && window.__factorConstructorDataset && typeof window.__factorConstructorDataset.onActivated === 'function') {
-            window.__factorConstructorDataset.onActivated();
+          if (screenId === 'training' && window.__factorConstructorTraining && typeof window.__factorConstructorTraining.onActivated === 'function') {
+            window.__factorConstructorTraining.onActivated();
           }
-          if (screenId === 'models' && window.__factorConstructorModels && typeof window.__factorConstructorModels.onActivated === 'function') {
-            window.__factorConstructorModels.onActivated();
+          if (screenId === 'runs' && window.__factorConstructorRuns && typeof window.__factorConstructorRuns.onActivated === 'function') {
+            window.__factorConstructorRuns.onActivated();
           }
           if (screenId === 'evaluation' && window.__factorConstructorEval && typeof window.__factorConstructorEval.onActivated === 'function') {
             window.__factorConstructorEval.onActivated();
@@ -4142,7 +4238,7 @@
       })();
 
       // ——— Dataset tab ———
-      (function datasetTab() {
+      (function trainingTab() {
         const errorEl  = document.getElementById('dsError');
         const track    = document.getElementById('dsTimelineTrack');
         const zoneTr   = document.getElementById('dsZoneTrain');
@@ -5021,144 +5117,58 @@
             .catch(e => { errorEl.textContent = 'Failed to load dataset info: ' + e.message; });
         }
 
-        window.__factorConstructorDataset = { onActivated };
-      })();
+        // ——— ML Config (merged from Models tab) ———
+        var mlErrorEl = document.getElementById('mlError');
+        var targetSel = document.getElementById('mlTargetSel');
+        var featSummary = document.getElementById('mlFeatSummary');
+        var modelCardsEl = document.getElementById('mlModelCards');
+        var paramsArea = document.getElementById('mlParamsArea');
+        var lossSel = document.getElementById('mlLossSel');
+        var metricsChecksEl = document.getElementById('mlMetricsChecks');
+        var trainBtn = document.getElementById('mlTrainBtn');
+        var trainStatus = document.getElementById('mlTrainStatus');
+        var horizonSec = document.getElementById('mlHorizonSec');
+        var horizonInput = document.getElementById('mlForecastHorizon');
+        var horizonSlider = document.getElementById('mlHorizonSlider');
 
-      // ——— Models tab ———
-      (function modelsTab() {
-        const errorEl = document.getElementById('mlError');
-        const emptyState = document.getElementById('mlEmptyState');
-        const dsSec = document.getElementById('mlDsSec');
-        const dsSel = document.getElementById('mlDatasetSel');
-        const dsInfo = document.getElementById('mlDsInfo');
-        const colsSec = document.getElementById('mlColsSec');
-        const targetSel = document.getElementById('mlTargetSel');
-        const featSummary = document.getElementById('mlFeatSummary');
-        const modelSec = document.getElementById('mlModelSec');
-        const modelCardsEl = document.getElementById('mlModelCards');
-        const paramsArea = document.getElementById('mlParamsArea');
-        const lmSec = document.getElementById('mlLmSec');
-        const lossSel = document.getElementById('mlLossSel');
-        const metricsChecksEl = document.getElementById('mlMetricsChecks');
-        const trainSec = document.getElementById('mlTrainSec');
-        const trainBtn = document.getElementById('mlTrainBtn');
-        const trainStatus = document.getElementById('mlTrainStatus');
-        const chartWrap = document.getElementById('mlChartWrap');
-        const chartCanvas = document.getElementById('mlChart');
-        const resultsSec = document.getElementById('mlResultsSec');
-        const resultsTable = document.getElementById('mlResultsTable');
-        const modelNameInput = document.getElementById('mlModelName');
-        const saveBtn = document.getElementById('mlSaveBtn');
-        const saveStatus = document.getElementById('mlSaveStatus');
+        var mlRegistry = null;
+        var mlDatasets = [];
+        var currentDs = null;
+        var selectedModel = null;
+        var futureSafeFeatures = new Set();
 
-        if (!dsSel) return;
-
-        let registry = null;
-        let datasets = [];
-        let currentDs = null;
-        let selectedModel = null;
-        let chart = null;
-        let pollTimer = null;
-        let currentRunId = null;
-        let futureSafeFeatures = new Set();
-
-        const CHART_COLORS = {
-          mse:  { train: '#5dce8a', val: '#2d8a52' },
-          rmse: { train: '#7c6ef6', val: '#4d3fc0' },
-          mae:  { train: '#ffaa33', val: '#cc7700' },
-          r2:   { train: '#6495ed', val: '#3264ba' },
-          mape: { train: '#e85d5d', val: '#b03030' },
-        };
-
-        async function fetchRegistry() {
-          const r = await fetch('/api/models/registry');
-          registry = await r.json();
+        async function fetchMlRegistry() {
+          var r = await fetch('/api/models/registry');
+          mlRegistry = await r.json();
         }
 
-        async function fetchDatasets() {
-          const r = await fetch('/api/models/datasets');
-          const d = await r.json();
-          datasets = d.datasets || [];
+        async function fetchMlDatasets() {
+          var r = await fetch('/api/models/datasets');
+          var d = await r.json();
+          mlDatasets = d.datasets || [];
         }
 
-        function renderDatasetSelect() {
-          if (datasets.length === 0) {
-            emptyState.style.display = '';
-            dsSec.style.display = 'none';
-            hideAfterDataset();
+        function refreshMlColumns() {
+          if (!currentDs) {
+            targetSel.innerHTML = '<option value="">— generate dataset first —</option>';
+            featSummary.innerHTML = '';
             return;
           }
-          emptyState.style.display = 'none';
-          dsSec.style.display = '';
-          dsSel.innerHTML = '<option value="">— select dataset —</option>' + datasets.map(ds =>
-            '<option value="' + ds.name + '">' + ds.name + ' (' + ds.rows + ' rows, ' + ds.cols.length + ' cols)</option>'
-          ).join('');
-          dsInfo.innerHTML = '';
-          hideAfterDataset();
+          var numCols = currentDs.cols.filter(function(c) { return c.numeric; });
+          var prevTarget = targetSel.value;
+          targetSel.innerHTML = '<option value="">— select —</option>' + numCols.map(function(c) {
+            return '<option value="' + c.name + '">' + c.name + '</option>';
+          }).join('');
+          if (prevTarget && numCols.some(function(c) { return c.name === prevTarget; })) {
+            targetSel.value = prevTarget;
+          }
+          renderFeatureSummary();
         }
 
-        const horizonSec = document.getElementById('mlHorizonSec');
-        const horizonInput = document.getElementById('mlForecastHorizon');
-        const horizonSlider = document.getElementById('mlHorizonSlider');
-        const horizonHint = document.getElementById('mlHorizonHint');
-        const refreshDsBtn = document.getElementById('mlRefreshDsBtn');
-
-        function hideAfterDataset() {
-          colsSec.style.display = 'none';
-          modelSec.style.display = 'none';
-          lmSec.style.display = 'none';
-          if (horizonSec) horizonSec.style.display = 'none';
-          trainSec.style.display = 'none';
-          resultsSec.classList.remove('visible');
-        }
-
-        dsSel.addEventListener('change', function() {
-          var name = dsSel.value;
-          currentDs = datasets.find(function(d) { return d.name === name; }) || null;
+        targetSel.addEventListener('change', function() {
           futureSafeFeatures.clear();
-          if (!currentDs) { hideAfterDataset(); dsInfo.innerHTML = ''; return; }
-          var totalCols = currentDs.cols.length;
-          var numCols = currentDs.cols.filter(function(c) { return c.numeric; }).length;
-          var catCols = totalCols - numCols;
-          var colDesc = numCols + ' numeric' + (catCols > 0 ? ', ' + catCols + ' categorical' : '');
-          dsInfo.innerHTML = '<span class="ml-ds-badge">' + (currentDs.has_split ? 'has split' : 'auto 80/20') + '</span>' +
-            ' &nbsp; ' + colDesc + ', ' + currentDs.rows + ' rows';
-          renderColumns();
-          colsSec.style.display = '';
-          modelSec.style.display = '';
-          lmSec.style.display = '';
-          if (horizonSec) horizonSec.style.display = '';
-          trainSec.style.display = '';
-          resultsSec.classList.remove('visible');
+          renderFeatureSummary();
         });
-
-        // ——— Quick generate ———
-        function doRefreshDatasets() {
-          return fetchDatasets().then(function() {
-            // Update currentDs if its columns changed
-            if (currentDs) {
-              var updated = datasets.find(function(d) { return d.name === currentDs.name; });
-              if (updated) {
-                currentDs = updated;
-                // Remove stale future-safe selections
-                var validFeats = new Set(getAutoFeatures());
-                [...futureSafeFeatures].forEach(function(f) {
-                  if (!validFeats.has(f)) futureSafeFeatures.delete(f);
-                });
-                renderColumns();
-              }
-            }
-            renderDatasetSelect();
-            if (currentDs) dsSel.value = currentDs.name;
-          });
-        }
-
-        if (refreshDsBtn) {
-          refreshDsBtn.addEventListener('click', function() {
-            refreshDsBtn.disabled = true;
-            doRefreshDatasets().finally(function() { refreshDsBtn.disabled = false; });
-          });
-        }
 
         // ——— Horizon slider sync ———
         function updateSliderFill(val) {
@@ -5193,20 +5203,6 @@
           }).map(function(c) { return c.name; });
         }
 
-        function renderColumns() {
-          if (!currentDs) return;
-          var numCols = currentDs.cols.filter(function(c) { return c.numeric; });
-          targetSel.innerHTML = '<option value="">— select —</option>' + numCols.map(function(c) {
-            return '<option value="' + c.name + '">' + c.name + '</option>';
-          }).join('');
-          renderFeatureSummary();
-        }
-
-        targetSel.addEventListener('change', function() {
-          futureSafeFeatures.clear();
-          renderFeatureSummary();
-        });
-
         function typeBadge(col) {
           if (!col || !col.numeric) return '<span class="ml-type-badge t-cat">cat</span>';
           var dt = (col.dtype || '').toLowerCase();
@@ -5222,7 +5218,7 @@
           }
           var features = getAutoFeatures();
           if (features.length === 0) {
-            featSummary.innerHTML = '<p class="ml-feat-hint">Select a target — all other columns from the Dataset tab will be used as features</p>';
+            featSummary.innerHTML = '<p class="ml-feat-hint">Select a target — all other columns will be used as features</p>';
             return;
           }
           var colMap = {};
@@ -5231,7 +5227,6 @@
           var horizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
           var showToggle = horizon > 1;
 
-          // Dataset features
           var datasetTags = features.map(function(name) {
             var col = colMap[name];
             var isCat = !col || !col.numeric;
@@ -5244,7 +5239,6 @@
             return '<span class="' + cls + '" title="' + name + '"' + toggle + '>' + name + typeBadge(col) + icon + '</span>';
           }).join('');
 
-          // Auto-added features
           var autoTags = '';
           if (horizon > 1) {
             autoTags += '<span class="ml-feat-tag auto-add" title="Integer 1…N, added during horizon expansion">horizon<span class="ml-type-badge t-int">int</span></span>';
@@ -5267,13 +5261,12 @@
           featSummary.innerHTML = titleHtml + dsSection + autoSection + hintHtml;
         }
 
-        // Expose for inline onclick
         window._mlFutureSafe = futureSafeFeatures;
         window._mlRenderFeatSummary = renderFeatureSummary;
 
         function renderModelCards() {
-          if (!registry) return;
-          modelCardsEl.innerHTML = registry.models.map(function(m) {
+          if (!mlRegistry) return;
+          modelCardsEl.innerHTML = mlRegistry.models.map(function(m) {
             var avail = m.available !== false;
             return '<div class="ml-model-card ' + (!avail ? 'unavailable' : '') + '" data-model="' + m.id + '">' +
               (!avail ? '<span class="ml-unavail-badge">not installed</span>' : '') +
@@ -5293,10 +5286,10 @@
         }
 
         function renderParams() {
-          if (!registry || !selectedModel) { paramsArea.classList.remove('visible'); return; }
-          var model = registry.models.find(function(m) { return m.id === selectedModel; });
-          if (!model || !model.params.length) { paramsArea.classList.remove('visible'); return; }
-          paramsArea.classList.add('visible');
+          if (!mlRegistry || !selectedModel) { paramsArea.style.display = 'none'; return; }
+          var model = mlRegistry.models.find(function(m) { return m.id === selectedModel; });
+          if (!model || !model.params.length) { paramsArea.style.display = 'none'; return; }
+          paramsArea.style.display = '';
           paramsArea.innerHTML = '<div class="ml-params-grid">' + model.params.map(function(p) {
             if (p.type === 'bool') {
               return '<div class="ml-param"><label>' + p.label + '</label><input type="checkbox" data-param="' + p.name + '" ' + (p.default ? 'checked' : '') + '></div>';
@@ -5309,11 +5302,11 @@
         }
 
         function renderLossMetrics() {
-          if (!registry) return;
-          lossSel.innerHTML = registry.losses.map(function(l) {
+          if (!mlRegistry) return;
+          lossSel.innerHTML = mlRegistry.losses.map(function(l) {
             return '<option value="' + l.id + '">' + l.name + '</option>';
           }).join('');
-          metricsChecksEl.innerHTML = registry.metrics.map(function(m) {
+          metricsChecksEl.innerHTML = mlRegistry.metrics.map(function(m) {
             var checked = ['mse', 'mae', 'r2'].indexOf(m.id) !== -1;
             return '<label><input type="checkbox" value="' + m.id + '" ' + (checked ? 'checked' : '') + '> ' + m.name + '</label>';
           }).join('');
@@ -5336,6 +5329,292 @@
           return out;
         }
 
+        /* ——— Train button: generate to memory + start training + navigate to Runs ——— */
+        trainBtn.addEventListener('click', function() {
+          mlErrorEl.textContent = '';
+          if (!targetSel.value) { mlErrorEl.textContent = 'Select a target column'; return; }
+          if (!selectedModel) { mlErrorEl.textContent = 'Select a model'; return; }
+          var metrics = getSelectedMetrics();
+          if (metrics.length === 0) { mlErrorEl.textContent = 'Select at least one metric'; return; }
+
+          trainBtn.disabled = true;
+          trainStatus.textContent = 'Generating dataset…';
+          trainStatus.className = 'ml-train-status running';
+
+          // Step 1: generate & load to memory
+          window._quickGenToMemory()
+            .then(function(genData) {
+              trainStatus.textContent = 'Starting training…';
+              // Refresh datasets to get the one we just generated
+              return fetchMlDatasets().then(function() {
+                currentDs = mlDatasets.find(function(d) { return d.name === genData.name; }) || mlDatasets[0] || null;
+                if (!currentDs) throw new Error('Dataset not found in memory after generation');
+                refreshMlColumns();
+
+                var autoFeatures = getAutoFeatures();
+                if (autoFeatures.length === 0 && selectedModel !== 'moving_average') {
+                  throw new Error('No feature columns available');
+                }
+
+                var forecastHorizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
+                var futureFeatArr = forecastHorizon > 1
+                  ? [...futureSafeFeatures].filter(function(f) { return autoFeatures.includes(f); })
+                  : [];
+                var calChecks = document.getElementById('dsCalChecks');
+                var calFeatures = calChecks
+                  ? [...calChecks.querySelectorAll('input:checked')].map(function(cb) { return cb.value; }) : [];
+                return fetch('/api/models/train', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    dataset: currentDs.name,
+                    model_type: selectedModel,
+                    params: collectParams(),
+                    target: targetSel.value,
+                    features: autoFeatures,
+                    loss: lossSel.value,
+                    metrics: metrics,
+                    forecast_horizon: forecastHorizon,
+                    future_features: futureFeatArr,
+                    calendar_features: calFeatures,
+                  }),
+                });
+              });
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+              if (data.error) throw new Error(data.error);
+              trainBtn.disabled = false;
+              trainStatus.textContent = 'Training started! Switching to Runs…';
+              trainStatus.className = 'ml-train-status done';
+              // Navigate to Runs tab and auto-select this run
+              window._lastStartedRunId = data.run_id;
+              var runsBtn = document.querySelector('.menu-item[data-screen="runs"]');
+              if (runsBtn) runsBtn.click();
+            })
+            .catch(function(e) {
+              mlErrorEl.textContent = e.message;
+              trainBtn.disabled = false;
+              trainStatus.textContent = '';
+              trainStatus.className = 'ml-train-status';
+            });
+        });
+
+        /* ——— Training tab activation ——— */
+        var origOnActivated = onActivated;
+        onActivated = function() {
+          origOnActivated();
+          mlErrorEl.textContent = '';
+          Promise.all([fetchMlRegistry(), fetchMlDatasets()])
+            .then(function() {
+              if (currentDs) {
+                var updated = mlDatasets.find(function(d) { return d.name === currentDs.name; });
+                if (updated) {
+                  currentDs = updated;
+                  var validFeats = new Set(getAutoFeatures());
+                  [...futureSafeFeatures].forEach(function(f) {
+                    if (!validFeats.has(f)) futureSafeFeatures.delete(f);
+                  });
+                }
+              } else if (mlDatasets.length > 0) {
+                currentDs = mlDatasets[0];
+              }
+              refreshMlColumns();
+              renderModelCards();
+              renderLossMetrics();
+            })
+            .catch(function(e) {
+              mlErrorEl.textContent = 'Failed to load ML config: ' + e.message;
+            });
+        };
+
+        window.__factorConstructorTraining = { onActivated: onActivated };
+      })();
+
+      // ——— Runs tab ———
+      (function runsTab() {
+        var runsEmpty = document.getElementById('runsEmpty');
+        var runsLayout = document.getElementById('runsLayout');
+        var runsList = document.getElementById('runsList');
+        var runsDetail = document.getElementById('runsDetail');
+        var runsDetailPlaceholder = document.getElementById('runsDetailPlaceholder');
+        var runsDetailContent = document.getElementById('runsDetailContent');
+        var runsDetailTitle = document.getElementById('runsDetailTitle');
+        var runsDetailStatusBadge = document.getElementById('runsDetailStatusBadge');
+        var runsDetailInfo = document.getElementById('runsDetailInfo');
+        var runsChartWrap = document.getElementById('runsChartWrap');
+        var runsChartCanvas = document.getElementById('runsChart');
+        var runsLogContainer = document.getElementById('runsLogContainer');
+        var runsResults = document.getElementById('runsResults');
+        var runsResultsTable = document.getElementById('runsResultsTable');
+        var runsModelName = document.getElementById('runsModelName');
+        var runsSaveBtn = document.getElementById('runsSaveBtn');
+        var runsSaveStatus = document.getElementById('runsSaveStatus');
+        var runsRefreshBtn = document.getElementById('runsRefreshBtn');
+
+        if (!runsList) return;
+
+        var allRuns = [];
+        var selectedRunId = null;
+        var pollTimer = null;
+        var logCursor = 0;
+        var chart = null;
+
+        var CHART_COLORS = {
+          mse:  { train: '#5dce8a', val: '#2d8a52' },
+          rmse: { train: '#7c6ef6', val: '#4d3fc0' },
+          mae:  { train: '#ffaa33', val: '#cc7700' },
+          r2:   { train: '#6495ed', val: '#3264ba' },
+          mape: { train: '#e85d5d', val: '#b03030' },
+        };
+
+        async function fetchRuns() {
+          var r = await fetch('/api/models/runs');
+          var d = await r.json();
+          allRuns = d.runs || [];
+        }
+
+        function renderRunsList() {
+          if (allRuns.length === 0) {
+            runsEmpty.style.display = '';
+            runsLayout.style.display = 'none';
+            return;
+          }
+          runsEmpty.style.display = 'none';
+          runsLayout.style.display = 'flex';
+
+          runsList.innerHTML = allRuns.map(function(run) {
+            var isSel = run.run_id === selectedRunId;
+            var statusCls = run.status === 'completed' ? 'completed' : run.status === 'failed' ? 'failed' : 'running';
+            var started = run.started_at ? run.started_at.split('T')[1].split('.')[0] : '';
+            var lossVal = '';
+            if (run.final_metrics && run.final_metrics.val && run.loss) {
+              var v = run.final_metrics.val[run.loss];
+              if (v != null) lossVal = run.loss.toUpperCase() + ': ' + (typeof v === 'number' ? v.toFixed(4) : v);
+            }
+            return '<div class="runs-card' + (isSel ? ' selected' : '') + '" data-run="' + run.run_id + '">' +
+              '<div class="runs-card-header">' +
+                '<span class="runs-status ' + statusCls + '">' + run.status + '</span>' +
+                '<span class="runs-card-model">' + (run.model_type || '').replace('_', ' ') + '</span>' +
+                '<span class="runs-card-id">#' + run.run_id + '</span>' +
+              '</div>' +
+              '<div class="runs-card-meta">' +
+                '<span>target: ' + (run.target || '—') + '</span>' +
+                '<span>' + run.train_rows + ' train / ' + run.val_rows + ' val</span>' +
+                (started ? '<span>' + started + '</span>' : '') +
+                (lossVal ? '<span style="color:var(--accent)">' + lossVal + '</span>' : '') +
+              '</div>' +
+            '</div>';
+          }).join('');
+
+          runsList.querySelectorAll('.runs-card').forEach(function(card) {
+            card.addEventListener('click', function() {
+              selectRun(card.dataset.run);
+            });
+          });
+        }
+
+        function selectRun(runId) {
+          selectedRunId = runId;
+          logCursor = 0;
+          runsLogContainer.innerHTML = '';
+
+          // Update selection in list
+          runsList.querySelectorAll('.runs-card').forEach(function(c) {
+            c.classList.toggle('selected', c.dataset.run === runId);
+          });
+
+          runsDetailPlaceholder.style.display = 'none';
+          runsDetailContent.style.display = '';
+          runsResults.style.display = 'none';
+          runsSaveStatus.textContent = '';
+
+          var run = allRuns.find(function(r) { return r.run_id === runId; });
+          if (run) {
+            runsDetailTitle.textContent = (run.model_type || '').replace('_', ' ') + ' #' + runId;
+            var statusCls = run.status === 'completed' ? 'completed' : run.status === 'failed' ? 'failed' : 'running';
+            runsDetailStatusBadge.className = 'runs-status ' + statusCls;
+            runsDetailStatusBadge.textContent = run.status;
+            runsDetailInfo.textContent = 'target: ' + (run.target || '—') + ' | ' + run.train_rows + ' train / ' + run.val_rows + ' val';
+          }
+
+          // Start polling for live data
+          startPolling();
+        }
+
+        function startPolling() {
+          if (pollTimer) clearInterval(pollTimer);
+          // Immediate first fetch
+          pollOnce();
+          pollTimer = setInterval(pollOnce, 500);
+        }
+
+        function pollOnce() {
+          if (!selectedRunId) return;
+          // Fetch status + metrics
+          fetch('/api/models/status/' + selectedRunId)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+              if (data.metrics_history && data.metrics_history.length) {
+                updateChart(data.metrics_history, data.metrics_requested || []);
+              }
+              var statusCls = data.status === 'completed' ? 'completed' : data.status === 'failed' ? 'failed' : 'running';
+              runsDetailStatusBadge.className = 'runs-status ' + statusCls;
+              runsDetailStatusBadge.textContent = data.status;
+
+              // Update in allRuns too
+              var run = allRuns.find(function(r) { return r.run_id === selectedRunId; });
+              if (run) run.status = data.status;
+
+              if (data.status === 'completed') {
+                clearInterval(pollTimer); pollTimer = null;
+                renderResults(data);
+                // Refresh list to update status badges
+                runsList.querySelectorAll('.runs-card').forEach(function(c) {
+                  if (c.dataset.run === selectedRunId) {
+                    var badge = c.querySelector('.runs-status');
+                    if (badge) { badge.className = 'runs-status completed'; badge.textContent = 'completed'; }
+                  }
+                });
+              } else if (data.status === 'failed') {
+                clearInterval(pollTimer); pollTimer = null;
+                appendLog({ ts: new Date().toISOString(), level: 'error', msg: 'FAILED: ' + (data.error || 'unknown') });
+                runsList.querySelectorAll('.runs-card').forEach(function(c) {
+                  if (c.dataset.run === selectedRunId) {
+                    var badge = c.querySelector('.runs-status');
+                    if (badge) { badge.className = 'runs-status failed'; badge.textContent = 'failed'; }
+                  }
+                });
+              }
+            })
+            .catch(function() {});
+
+          // Fetch logs
+          fetch('/api/models/logs/' + selectedRunId + '?after=' + logCursor)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+              if (data.logs && data.logs.length) {
+                data.logs.forEach(appendLog);
+              }
+              logCursor = data.cursor || logCursor;
+            })
+            .catch(function() {});
+        }
+
+        function appendLog(entry) {
+          var div = document.createElement('div');
+          var lvlCls = entry.level === 'error' ? ' error' : entry.level === 'warn' ? ' warn' : '';
+          div.className = 'runs-log-line' + lvlCls;
+          var ts = entry.ts ? entry.ts.split('T')[1].split('.')[0] : '';
+          div.innerHTML = '<span class="log-ts">[' + ts + ']</span>' + escHtml(entry.msg);
+          runsLogContainer.appendChild(div);
+          runsLogContainer.scrollTop = runsLogContainer.scrollHeight;
+        }
+
+        function escHtml(s) {
+          var d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+        }
+
         /* ——— Chart ——— */
         function initChart(metricNames) {
           if (chart) chart.destroy();
@@ -5351,7 +5630,7 @@
               backgroundColor: colors.val + '22', borderWidth: 2, borderDash: [5, 3], pointRadius: 0, tension: 0.3,
             });
           });
-          chart = new Chart(chartCanvas, {
+          chart = new Chart(runsChartCanvas, {
             type: 'line',
             data: { labels: [], datasets: ds },
             options: {
@@ -5368,11 +5647,15 @@
               },
             },
           });
-          chartWrap.classList.add('visible');
         }
 
+        var lastMetricNames = null;
         function updateChart(history, metricNames) {
-          if (!chart) return;
+          // Re-init chart if metric set changed
+          if (!chart || !lastMetricNames || JSON.stringify(metricNames) !== JSON.stringify(lastMetricNames)) {
+            initChart(metricNames);
+            lastMetricNames = metricNames.slice();
+          }
           chart.data.labels = history.map(function(h) { return h.iteration; });
           var idx = 0;
           metricNames.forEach(function(m) {
@@ -5383,91 +5666,10 @@
           chart.update();
         }
 
-        /* ——— Train ——— */
-        trainBtn.addEventListener('click', function() {
-          errorEl.textContent = '';
-          if (!currentDs) { errorEl.textContent = 'Select a dataset'; return; }
-          if (!targetSel.value) { errorEl.textContent = 'Select a target column'; return; }
-          if (!selectedModel) { errorEl.textContent = 'Select a model'; return; }
-          var autoFeatures = getAutoFeatures();
-          if (autoFeatures.length === 0 && selectedModel !== 'moving_average') {
-            errorEl.textContent = 'No feature columns available. Configure columns on the Dataset tab.'; return;
-          }
-          var metrics = getSelectedMetrics();
-          if (metrics.length === 0) { errorEl.textContent = 'Select at least one metric'; return; }
-
-          trainBtn.disabled = true;
-          trainStatus.textContent = 'Starting…';
-          trainStatus.className = 'ml-train-status running';
-          resultsSec.classList.remove('visible');
-          saveStatus.textContent = '';
-          initChart(metrics);
-
-          var forecastHorizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
-          var futureFeatArr = forecastHorizon > 1
-            ? [...futureSafeFeatures].filter(f => autoFeatures.includes(f))
-            : [];
-          var body = {
-            dataset: currentDs.name,
-            model_type: selectedModel,
-            params: collectParams(),
-            target: targetSel.value,
-            features: autoFeatures,
-            loss: lossSel.value,
-            metrics: metrics,
-            forecast_horizon: forecastHorizon,
-            future_features: futureFeatArr,
-          };
-
-          fetch('/api/models/train', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          })
-          .then(function(res) { return res.json(); })
-          .then(function(data) {
-            if (data.error) throw new Error(data.error);
-            currentRunId = data.run_id;
-            trainStatus.textContent = 'Training… (' + data.train_rows + ' train, ' + data.val_rows + ' val)';
-            startPolling(metrics);
-          })
-          .catch(function(e) {
-            errorEl.textContent = e.message;
-            trainBtn.disabled = false;
-            trainStatus.textContent = '';
-            trainStatus.className = 'ml-train-status';
-          });
-        });
-
-        function startPolling(metricNames) {
-          if (pollTimer) clearInterval(pollTimer);
-          pollTimer = setInterval(function() {
-            fetch('/api/models/status/' + currentRunId)
-              .then(function(r) { return r.json(); })
-              .then(function(data) {
-                if (data.metrics_history && data.metrics_history.length) {
-                  updateChart(data.metrics_history, metricNames);
-                }
-                if (data.status === 'completed') {
-                  clearInterval(pollTimer); pollTimer = null;
-                  trainBtn.disabled = false;
-                  trainStatus.textContent = 'Done!';
-                  trainStatus.className = 'ml-train-status done';
-                  renderResults(data);
-                } else if (data.status === 'failed') {
-                  clearInterval(pollTimer); pollTimer = null;
-                  trainBtn.disabled = false;
-                  trainStatus.textContent = 'Failed: ' + (data.error || 'unknown');
-                  trainStatus.className = 'ml-train-status fail';
-                }
-              })
-              .catch(function() {});
-          }, 400);
-        }
-
+        /* ——— Results ——— */
         function renderResults(data) {
           if (!data.metrics_history || !data.metrics_history.length) return;
-          var final = data.metrics_history[data.metrics_history.length - 1];
+          var final_ = data.metrics_history[data.metrics_history.length - 1];
           var metricNames = data.metrics_requested || [];
           var allM = [data.loss].concat(metricNames.filter(function(m) { return m !== data.loss; }));
           var seen = {}; allM = allM.filter(function(m) { if (seen[m]) return false; seen[m] = 1; return true; });
@@ -5475,65 +5677,58 @@
           var fmt = function(v) { return v != null ? (typeof v === 'number' ? v.toFixed(4) : v) : '—'; };
           var html = '<thead><tr><th>Metric</th><th>Train</th><th>Validation</th></tr></thead><tbody>';
           allM.forEach(function(m) {
-            var tv = final.train ? final.train[m] : null;
-            var vv = final.val ? final.val[m] : null;
+            var tv = final_.train ? final_.train[m] : null;
+            var vv = final_.val ? final_.val[m] : null;
             html += '<tr><td style="font-weight:600;text-align:left">' + m.toUpperCase() + '</td><td>' + fmt(tv) + '</td><td>' + fmt(vv) + '</td></tr>';
           });
           html += '</tbody>';
-          resultsTable.innerHTML = html;
-          modelNameInput.value = data.model_type + '_' + currentRunId;
-          resultsSec.classList.add('visible');
+          runsResultsTable.innerHTML = html;
+          runsModelName.value = data.model_type + '_' + selectedRunId;
+          runsResults.style.display = '';
         }
 
         /* ——— Save ——— */
-        saveBtn.addEventListener('click', function() {
-          if (!currentRunId) return;
-          saveBtn.disabled = true;
-          saveStatus.textContent = 'Saving…';
-          saveStatus.className = 'ml-save-status';
-          fetch('/api/models/save/' + currentRunId, {
+        runsSaveBtn.addEventListener('click', function() {
+          if (!selectedRunId) return;
+          runsSaveBtn.disabled = true;
+          runsSaveStatus.textContent = 'Saving…';
+          runsSaveStatus.className = 'runs-save-status';
+          fetch('/api/models/save/' + selectedRunId, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: modelNameInput.value || undefined }),
+            body: JSON.stringify({ name: runsModelName.value || undefined }),
           })
           .then(function(r) { return r.json(); })
           .then(function(d) {
-            if (d.ok) { saveStatus.textContent = d.msg; saveStatus.className = 'ml-save-status ok'; }
-            else { saveStatus.textContent = d.error || 'Save failed'; saveStatus.className = 'ml-save-status err'; }
+            if (d.ok) { runsSaveStatus.textContent = d.msg; runsSaveStatus.className = 'runs-save-status ok'; }
+            else { runsSaveStatus.textContent = d.error || 'Save failed'; runsSaveStatus.className = 'runs-save-status err'; }
           })
-          .catch(function(e) { saveStatus.textContent = e.message; saveStatus.className = 'ml-save-status err'; })
-          .finally(function() { saveBtn.disabled = false; });
+          .catch(function(e) { runsSaveStatus.textContent = e.message; runsSaveStatus.className = 'runs-save-status err'; })
+          .finally(function() { runsSaveBtn.disabled = false; });
+        });
+
+        /* ——— Refresh button ——— */
+        runsRefreshBtn.addEventListener('click', function() {
+          runsRefreshBtn.disabled = true;
+          fetchRuns().then(renderRunsList).finally(function() { runsRefreshBtn.disabled = false; });
         });
 
         /* ——— Tab activation ——— */
         function onActivated() {
-          errorEl.textContent = '';
-          Promise.all([fetchRegistry(), fetchDatasets()])
-            .then(function() {
-              // If a dataset is selected, refresh its columns in case it was regenerated
-              if (currentDs) {
-                var updated = datasets.find(function(d) { return d.name === currentDs.name; });
-                if (updated) {
-                  currentDs = updated;
-                  var validFeats = new Set(getAutoFeatures());
-                  [...futureSafeFeatures].forEach(function(f) {
-                    if (!validFeats.has(f)) futureSafeFeatures.delete(f);
-                  });
-                  renderColumns();
-                  dsSel.value = currentDs.name;
-                }
-              }
-              renderDatasetSelect();
-              if (currentDs) dsSel.value = currentDs.name;
-              renderModelCards();
-              renderLossMetrics();
-            })
-            .catch(function(e) {
-              errorEl.textContent = 'Failed to load: ' + e.message;
-            });
+          fetchRuns().then(function() {
+            renderRunsList();
+            // Auto-select run if just started from Training tab
+            if (window._lastStartedRunId) {
+              selectRun(window._lastStartedRunId);
+              window._lastStartedRunId = null;
+            } else if (selectedRunId) {
+              // Re-select current run (refresh its data)
+              selectRun(selectedRunId);
+            }
+          });
         }
 
-        window.__factorConstructorModels = { onActivated: onActivated };
+        window.__factorConstructorRuns = { onActivated: onActivated, selectRun: selectRun };
       })();
 
       function getFactorDef(id) {

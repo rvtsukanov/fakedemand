@@ -10,6 +10,7 @@ Run: python factor_constructor_server.py
 Then open factor_constructor.html in a browser (or serve it from the same origin).
 """
 
+import collections
 import inspect
 import json
 import datetime
@@ -1062,7 +1063,7 @@ def api_export_download():
 
 @app.route("/")
 def index():
-    return send_from_directory(".", "factor_constructor.html")
+    return send_from_directory(str(ROOT), "factor_constructor.html")
 
 
 def _load_state_schema_for_llm() -> str:
@@ -1495,6 +1496,18 @@ except ImportError:
 
 _model_runs: Dict[str, Dict[str, Any]] = {}
 _run_counter = 0
+_LOG_BUFFER_SIZE = 500
+
+
+def _run_log(run_id: str, message: str, level: str = "info") -> None:
+    run = _model_runs.get(run_id)
+    if run and "logs" in run:
+        run["logs"].append({
+            "ts": datetime.datetime.now().isoformat(),
+            "level": level,
+            "msg": message,
+        })
+
 
 CALENDAR_FEATURES_MAP: Dict[str, Any] = {}  # populated below after pd is available
 
@@ -1609,8 +1622,12 @@ def _train_worker(run_id: str) -> None:
         loss = run["loss"]
         all_metrics = list(set(run["metrics_requested"]) | {loss})
 
+        _run_log(run_id, f"Starting {model_type} training: {len(df_train)} train rows, {len(df_val)} val rows")
+        _run_log(run_id, f"Target: {target}, Features: {len(features)}, Loss: {loss}")
+
         if model_type == "moving_average":
             window = max(1, int(params.get("window_size", 7)))
+            _run_log(run_id, f"Moving average with window={window}")
             y_train = df_train[target].values.astype(float)
             y_pred_tr = pd.Series(y_train).shift(1).rolling(window=window, min_periods=1).mean().values
             entry: Dict[str, Any] = {
@@ -1624,16 +1641,19 @@ def _train_worker(run_id: str) -> None:
                 entry["val"] = _compute_ml_metrics(y_val, full_pred[len(y_train):], all_metrics)
             run["metrics_history"].append(entry)
             run["_model_obj"] = {"type": "moving_average", "window": window}
+            _run_log(run_id, f"Moving average done. Train {loss}: {entry['train'].get(loss, '?')}")
 
         else:
             # Auto-encode categorical/string features as integers
-            for col in features:
-                if not pd.api.types.is_numeric_dtype(df_train[col]):
-                    all_vals = pd.concat([df_train[col], df_val[col]]) if len(df_val) else df_train[col]
-                    cat = pd.Categorical(all_vals)
-                    df_train[col] = pd.Categorical(df_train[col], categories=cat.categories).codes
-                    if len(df_val):
-                        df_val[col] = pd.Categorical(df_val[col], categories=cat.categories).codes
+            cat_cols = [col for col in features if not pd.api.types.is_numeric_dtype(df_train[col])]
+            if cat_cols:
+                _run_log(run_id, f"Encoding {len(cat_cols)} categorical features: {cat_cols}")
+            for col in cat_cols:
+                all_vals = pd.concat([df_train[col], df_val[col]]) if len(df_val) else df_train[col]
+                cat = pd.Categorical(all_vals)
+                df_train[col] = pd.Categorical(df_train[col], categories=cat.categories).codes
+                if len(df_val):
+                    df_val[col] = pd.Categorical(df_val[col], categories=cat.categories).codes
 
             X_train = df_train[features].values.astype(float)
             y_train = df_train[target].values.astype(float)
@@ -1641,6 +1661,7 @@ def _train_worker(run_id: str) -> None:
             y_val = df_val[target].values.astype(float) if len(df_val) else None
 
             if model_type == "linear_regression":
+                _run_log(run_id, "Fitting Linear Regression...")
                 model = _LR(fit_intercept=params.get("fit_intercept", True))
                 model.fit(X_train, y_train)
                 entry = {"iteration": 1, "train": _compute_ml_metrics(y_train, model.predict(X_train), all_metrics)}
@@ -1648,9 +1669,11 @@ def _train_worker(run_id: str) -> None:
                     entry["val"] = _compute_ml_metrics(y_val, model.predict(X_val), all_metrics)
                 run["metrics_history"].append(entry)
                 run["_model_obj"] = model
+                _run_log(run_id, f"Linear Regression done. Train {loss}: {entry['train'].get(loss, '?')}")
 
             elif model_type == "lightgbm":
                 n_est = max(1, int(params.get("n_estimators", 100)))
+                _run_log(run_id, f"Fitting LightGBM: {n_est} estimators, lr={params.get('learning_rate', 0.1)}")
                 lgb_params = {
                     "n_estimators": n_est,
                     "learning_rate": float(params.get("learning_rate", 0.1)),
@@ -1677,14 +1700,19 @@ def _train_worker(run_id: str) -> None:
                     if X_val is not None:
                         e["val"] = _compute_ml_metrics(y_val, booster.predict(X_val), all_metrics)
                     run["metrics_history"].append(e)
+                    tr_loss = e["train"].get(loss, "?")
+                    val_loss = e.get("val", {}).get(loss, "—")
+                    _run_log(run_id, f"Iter {it + 1}/{n_est}: train_{loss}={tr_loss}, val_{loss}={val_loss}")
 
                 _lgb_cb.order = 100  # type: ignore[attr-defined]
                 model.fit(X_train, y_train, callbacks=[_lgb_cb])
                 run["_model_obj"] = model
+                _run_log(run_id, f"LightGBM fitting complete ({n_est} iterations)")
 
         # MLflow logging
         if _MLFLOW_OK:
             try:
+                _run_log(run_id, "Logging to MLflow...")
                 mlflow.set_tracking_uri(f"file://{ROOT / 'mlruns'}")
                 mlflow.set_experiment("factor_constructor")
                 with mlflow.start_run(run_name=f"{model_type}_{run_id}") as mlrun:
@@ -1695,15 +1723,20 @@ def _train_worker(run_id: str) -> None:
                             if v is not None:
                                 mlflow.log_metric(f"{split}_{k}", v)
                     run["mlflow_run_id"] = mlrun.info.run_id
+                _run_log(run_id, f"MLflow run: {mlrun.info.run_id}")
             except Exception as exc:
-                print(f"[models] MLflow logging failed: {exc}", file=sys.stderr)
+                _run_log(run_id, f"MLflow logging failed: {exc}", level="warn")
 
         run["status"] = "completed"
+        run["completed_at"] = datetime.datetime.now().isoformat()
+        _run_log(run_id, "Training completed successfully")
     except Exception as exc:
         import traceback
         traceback.print_exc(file=sys.stderr)
         run["status"] = "failed"
         run["error"] = str(exc)
+        run["completed_at"] = datetime.datetime.now().isoformat()
+        _run_log(run_id, f"Training FAILED: {exc}", level="error")
 
 
 @app.route("/api/models/registry", methods=["GET"])
@@ -1839,6 +1872,8 @@ def api_models_train():
         "val_rows": len(df_val),
         "mlflow_run_id": None,
         "started_at": datetime.datetime.now().isoformat(),
+        "completed_at": None,
+        "logs": collections.deque(maxlen=_LOG_BUFFER_SIZE),
         "_df_train": df_train,
         "_df_val": df_val,
     }
@@ -1865,6 +1900,51 @@ def api_models_status(run_id):
         "val_rows": run.get("val_rows", 0),
         "error": run["error"],
         "mlflow_run_id": run.get("mlflow_run_id"),
+        "started_at": run.get("started_at"),
+        "completed_at": run.get("completed_at"),
+    })
+
+
+@app.route("/api/models/runs", methods=["GET"])
+def api_models_runs():
+    """List all training runs for the Runs tab."""
+    runs = []
+    for rid, run in _model_runs.items():
+        final_metrics = None
+        if run["metrics_history"]:
+            final_metrics = run["metrics_history"][-1]
+        runs.append({
+            "run_id": rid,
+            "status": run["status"],
+            "model_type": run["model_type"],
+            "target": run["target"],
+            "dataset": run.get("dataset", ""),
+            "started_at": run.get("started_at"),
+            "completed_at": run.get("completed_at"),
+            "train_rows": run.get("train_rows", 0),
+            "val_rows": run.get("val_rows", 0),
+            "error": run["error"],
+            "loss": run["loss"],
+            "final_metrics": final_metrics,
+        })
+    runs.reverse()
+    return jsonify({"runs": runs})
+
+
+@app.route("/api/models/logs/<run_id>", methods=["GET"])
+def api_models_logs(run_id):
+    """Return log lines for a run, optionally after a cursor index."""
+    run = _model_runs.get(run_id)
+    if not run:
+        return jsonify({"error": "Run not found"}), 404
+    after = int(request.args.get("after", 0))
+    logs = list(run.get("logs", []))
+    new_logs = logs[after:]
+    return jsonify({
+        "run_id": run_id,
+        "logs": new_logs,
+        "cursor": after + len(new_logs),
+        "status": run["status"],
     })
 
 
