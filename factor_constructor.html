@@ -6591,41 +6591,60 @@
         factors: {
           scenarios: [
             {
-              id: 's1', name: 'Seasonality Summer',
-              description: 'Summer seasonality, sales ~200',
+              id: 's1', name: 'Seasonal + Promo',
+              description: 'Base demand with summer peak and promotional spikes',
               pipeline: [
-                { id: 'sales', params: { level: 200, scale: 10 } },
-                { id: 'seasonality', params: { peaks: ['july'], amplitude: 0.3, phase_shift: 0 } }
+                { id: 'sales', params: { level: 200, scale: 15 } },
+                { id: 'seasonality', params: { peaks: ['july'], amplitude: 0.3, phase_shift: 0 } },
+                { id: 'promo', params: { promo_value: 2.0, num_random_promos: 4, min_promo_length: 1, max_promo_length: 3 } }
               ]
             },
             {
               id: 's2', name: 'Growing Trend',
-              description: 'Simple growing trend, sales ~10',
+              description: 'Low base with steady growth and occasional stockouts',
               pipeline: [
-                { id: 'sales', params: { level: 10, scale: 2 } },
-                { id: 'trend', params: { descend: false, delta: 0.5 } }
+                { id: 'sales', params: { level: 30, scale: 5 } },
+                { id: 'trend', params: { descend: false, delta: 0.5 } },
+                { id: 'oos', params: { proba_oos: 0.05, precision: 3 } }
+              ]
+            },
+            {
+              id: 's3', name: 'Volatile Demand',
+              description: 'Unstable demand with change points and noise',
+              pipeline: [
+                { id: 'sales', params: { level: 100, scale: 20 } },
+                { id: 'changepoints', params: { num_change_points: 3, min_level: 0.5, max_level: 2.0 } },
+                { id: 'noise', params: { noise_level: 0.15, noise_type: 'normal' } }
               ]
             }
           ],
-          dateLeft: '2023-01-01',
+          dateLeft: '2022-01-01',
           dateRight: '2024-01-01',
           dateFreq: 'W-MON'
         },
         hier: {
-          globalTotalRows: 100,
+          globalTotalRows: 200,
           hierarchies: [
             {
               id: 'h1', name: 'Product', n: 10,
               tree: [
-                { id: 'n1', name: 'Products', weight: 0.8, children: [] },
-                { id: 'n2', name: 'Drinks', weight: 0.2, children: [] }
+                { id: 'n1', name: 'Food', weight: 0.6, children: [
+                  { id: 'n1a', name: 'Dairy', weight: 0.4, children: [] },
+                  { id: 'n1b', name: 'Bakery', weight: 0.6, children: [] }
+                ]},
+                { id: 'n2', name: 'Drinks', weight: 0.3, children: [
+                  { id: 'n2a', name: 'Juice', weight: 0.5, children: [] },
+                  { id: 'n2b', name: 'Soda', weight: 0.5, children: [] }
+                ]},
+                { id: 'n5', name: 'Snacks', weight: 0.1, children: [] }
               ]
             },
             {
               id: 'h2', name: 'Store', n: 10,
               tree: [
-                { id: 'n3', name: 'Big', weight: 0.1, children: [] },
-                { id: 'n4', name: 'Small', weight: 0.9, children: [] }
+                { id: 'n3', name: 'Hypermarket', weight: 0.3, children: [] },
+                { id: 'n4', name: 'Supermarket', weight: 0.5, children: [] },
+                { id: 'n6', name: 'Convenience', weight: 0.2, children: [] }
               ]
             }
           ]
@@ -6640,9 +6659,18 @@
           groups: [
             {
               id: 'g1',
-              name: 'Products in Small Store',
+              name: 'Food in Hypermarket',
               factorId: 's1',
-              hierNodes: { h1: 'n1', h2: 'n4' },
+              hierNodes: { h1: 'n1', h2: 'n3' },
+              distributionId: 'dist-normal',
+              paramDistributions: {},
+              paramDistParams: {}
+            },
+            {
+              id: 'g2',
+              name: 'Drinks in Convenience',
+              factorId: 's3',
+              hierNodes: { h1: 'n2', h2: 'n6' },
               distributionId: 'dist-normal',
               paramDistributions: {},
               paramDistParams: {}
@@ -6666,7 +6694,8 @@
           .then(r => r.ok ? r.json() : null)
           .then(json => {
             const state = (json && (json.state !== undefined ? json.state : json)) || {};
-            const hasContent = state.factors?.scenarios?.length > 0;
+            const scenarios = state.factors?.scenarios || [];
+            const hasContent = scenarios.length > 0 && scenarios.some(s => s.pipeline && s.pipeline.length > 0);
             if (hasContent) {
               applyState(state);
             } else {
@@ -7563,7 +7592,7 @@
           });
           const data = await r.json();
           if (data.error) errors.push(mName + ': ' + data.error);
-          else if (data.predictions) predictionData[mName] = data.predictions;
+          else if (data.predictions) predictionData[mName] = { preds: data.predictions, startIdx: data.start_idx ?? cutoffIdx };
         } catch (e) { errors.push(mName + ': ' + e.message); }
       }
       runBtn.disabled = false; runBtn.textContent = '▶ Run Predictions';
@@ -7690,9 +7719,11 @@
       });
 
       let mi = 0;
-      for (const [mName, preds] of Object.entries(predictionData)) {
+      for (const [mName, entry] of Object.entries(predictionData)) {
+        const preds = entry.preds || entry;
+        const startIdx = entry.startIdx ?? cutoffIdx;
         const color = MODEL_PALETTE[mi % MODEL_PALETTE.length];
-        const fullData = new Array(cutoffIdx).fill(null).concat(preds);
+        const fullData = new Array(startIdx).fill(null).concat(preds);
         datasets.push({
           label: '📈 ' + mName,
           data: fullData,

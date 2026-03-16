@@ -2153,10 +2153,13 @@ def api_eval_predict():
             _entity_cols = [c for c in df_at_cutoff.columns
                             if c.endswith("_id") or "_level_" in c or c == "id"]
             predictions_by_date: Dict[str, float] = {}
+            # Use granularity-aware step size so horizon=12 means 12 periods
+            _gran_offset_map = {"D": "D", "W": "W", "M": "MS", "Q": "QS"}
+            _step_freq = _gran_offset_map.get(granularity, "D")
             for h in range(1, forecast_horizon + 1):
                 part = df_at_cutoff.copy()
                 part["horizon"] = h
-                pred_date = cutoff_ts + pd.tseries.frequencies.to_offset("D") * h  # type: ignore[operator]
+                pred_date = cutoff_ts + pd.tseries.frequencies.to_offset(_step_freq) * h  # type: ignore[operator]
                 # Update calendar features for predicted date
                 if cal_features:
                     pred_dates_ser = pd.Series([pred_date] * len(part))
@@ -2208,9 +2211,11 @@ def api_eval_predict():
                     s = _resample_to_freq(s, granularity)
                 predictions_by_date = {d.strftime("%Y-%m-%d"): round(float(v), 4) for d, v in s.items()}
 
-            # Map to chart_dates from cutoff_idx
-            result_preds = [round(predictions_by_date.get(d, 0.0), 4) for d in chart_dates[cutoff_idx:]]
-            return jsonify({"predictions": result_preds, "start_idx": cutoff_idx})
+            # Map to chart_dates starting AFTER cutoff (horizon h=1 is first step ahead)
+            start = cutoff_idx + 1
+            target_dates = chart_dates[start: start + forecast_horizon]
+            result_preds = [round(predictions_by_date.get(d, 0.0), 4) for d in target_dates]
+            return jsonify({"predictions": result_preds, "start_idx": start})
 
         else:
             # No horizon feature – predict on every row from cutoff date onward and aggregate
