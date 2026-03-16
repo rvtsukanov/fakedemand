@@ -1575,6 +1575,57 @@
     }
     .ds-cal-item input { accent-color: var(--accent); }
 
+    /* Dataset tab — Horizon */
+    .ds-horizon-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .ds-horizon-label { font-size: 13px; color: var(--textMuted); white-space: nowrap; }
+    .ds-horizon-hint { font-size: 12px; color: var(--textMuted); font-style: italic; }
+    .ds-horizon-slider-wrap { display: flex; align-items: center; gap: 8px; }
+    .ds-horizon-slider-wrap input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 200px; height: 4px; border-radius: 2px; outline: none; cursor: pointer;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--ds-sl-pct,0%), var(--border) var(--ds-sl-pct,0%), var(--border) 100%);
+    }
+    .ds-horizon-slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--accent); cursor: pointer;
+    }
+    .ds-horizon-slider-wrap input[type="number"] {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 10px; font-size: 13px; width: 70px;
+    }
+
+    /* Dataset tab — Target & Features */
+    .ds-target-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .ds-target-label { font-size: 13px; color: var(--textMuted); white-space: nowrap; }
+    #dsTargetSel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px 12px; font-size: 13px; min-width: 220px;
+    }
+    .ds-feat-summary { margin-top: 4px; }
+    .ds-feat-summary-title {
+      font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px;
+    }
+    .ds-feat-section { margin-bottom: 8px; }
+    .ds-feat-section-lbl { font-size: 11px; color: var(--textMuted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+    .ds-feat-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ds-feat-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; padding: 3px 9px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); cursor: default; user-select: none; transition: border-color .15s;
+    }
+    .ds-feat-tag.cat { border-color: #5b4a9a; }
+    .ds-feat-tag.future-safe { border-color: #3cd28c; color: #3cd28c; }
+    .ds-feat-tag.toggleable { cursor: pointer; }
+    .ds-feat-tag.toggleable:hover { border-color: var(--accent); }
+    .ds-feat-tag.auto-add { background: #1a2a3a; border-color: #2a5a8a; color: #7ab8f5; }
+    .ds-feat-future-icon { font-size: 11px; }
+    .ds-feat-future-hint { font-size: 11px; color: var(--textMuted); margin-top: 6px; }
+    /* Preview: target column highlight */
+    .ds-preview-table th.is-target { border-bottom: 2px solid #e8c237; color: #e8c237; }
+    .ds-preview-table th.is-feature { border-bottom: 2px solid var(--accent); }
+    .ds-preview-table th.is-excluded { color: var(--textMuted); opacity: .5; }
+
     .ml-train-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .ml-train-status { font-size: 12px; color: var(--textMuted); }
     .ml-train-status.running { color: var(--accent); }
@@ -2310,6 +2361,37 @@
               <label class="ds-cal-item"><input type="checkbox" value="quarter"> Quarter</label>
               <label class="ds-cal-item"><input type="checkbox" value="is_weekend" checked> Is weekend</label>
               <label class="ds-cal-item"><input type="checkbox" value="year"> Year</label>
+            </div>
+          </section>
+
+          <!-- 2c. Forecast Horizon -->
+          <section class="ds-section" id="dsHorizonSec">
+            <h2 class="ds-section-title">Forecast Horizon</h2>
+            <div class="ds-horizon-row">
+              <label class="ds-horizon-label">Steps ahead (N)</label>
+              <div class="ds-horizon-slider-wrap">
+                <input type="range" id="dsHorizonSlider" min="1" max="52" value="1" step="1">
+                <input type="number" id="dsForecastHorizon" value="1" min="1" max="365" step="1">
+              </div>
+              <span class="ds-horizon-hint" id="dsHorizonHint"></span>
+            </div>
+            <div class="ml-horizon-ticks" style="margin-left:0">
+              <span>1</span><span>13</span><span>26</span><span>39</span><span>52</span>
+            </div>
+            <p class="ds-cal-hint" style="margin-top:8px">
+              N=1: стандартный прогноз на один шаг. N&gt;1: датасет расширяется — target сдвигается на h шагов вперёд. Отметьте признаки 📅, чтобы использовать значения на дату прогноза.
+            </p>
+          </section>
+
+          <!-- 2d. Target & Features -->
+          <section class="ds-section" id="dsFeatsSec">
+            <h2 class="ds-section-title">Target &amp; Features</h2>
+            <div class="ds-target-row">
+              <label class="ds-target-label">Target (y)</label>
+              <select id="dsTargetSel"><option value="">— выберите целевую переменную —</option></select>
+            </div>
+            <div class="ds-feat-summary" id="dsFeatSummary">
+              <p class="ds-cal-hint">Выберите целевую переменную выше — остальные активные колонки станут признаками</p>
             </div>
           </section>
 
@@ -4172,6 +4254,11 @@
         const memFill    = document.getElementById('dsMemBarFill');
         const memText    = document.getElementById('dsMemText');
         const derivedModal = document.getElementById('dsDerivedModal');
+        const dsHorizonSlider = document.getElementById('dsHorizonSlider');
+        const dsHorizonInput  = document.getElementById('dsForecastHorizon');
+        const dsHorizonHint   = document.getElementById('dsHorizonHint');
+        const dsTargetSel     = document.getElementById('dsTargetSel');
+        const dsFeatSummary   = document.getElementById('dsFeatSummary');
 
         if (!track) return;
 
@@ -4187,6 +4274,170 @@
         let valMode = 'sequential';
         let valSegments = [];       // [{startIdx, endIdx}] for random mode
         let memTimer = null;
+        let dsFutureSafe = new Set();
+
+        // ——— Horizon slider (Dataset tab) ———
+        function dsUpdateSliderFill(val) {
+          if (!dsHorizonSlider) return;
+          const max = parseInt(dsHorizonSlider.max, 10) || 52;
+          const pct = Math.min(100, Math.round(((val - 1) / (max - 1)) * 100));
+          dsHorizonSlider.style.setProperty('--ds-sl-pct', pct + '%');
+        }
+
+        function getDsHorizon() {
+          return dsHorizonInput ? (parseInt(dsHorizonInput.value, 10) || 1) : 1;
+        }
+
+        function getDsTarget() {
+          return dsTargetSel ? dsTargetSel.value : '';
+        }
+
+        function getDsFeatures() {
+          const target = getDsTarget();
+          const skip = { '__split__': 1, 'date': 1 };
+          if (target) skip[target] = 1;
+          const allCols = [
+            ...columns.map(c => c.name),
+            ...derivedColumns.map(d => d.name),
+          ];
+          return allCols.filter(name => selectedCols.has(name) && !skip[name]);
+        }
+
+        function exposeTabState() {
+          window.__dsTabState = {
+            horizon: getDsHorizon(),
+            target: getDsTarget(),
+            features: getDsFeatures(),
+            futureSafe: [...dsFutureSafe],
+          };
+        }
+
+        if (dsHorizonSlider && dsHorizonInput) {
+          dsHorizonSlider.addEventListener('input', function() {
+            dsHorizonInput.value = dsHorizonSlider.value;
+            dsUpdateSliderFill(parseInt(dsHorizonSlider.value, 10));
+            renderDsFeatSummary();
+            exposeTabState();
+          });
+          dsHorizonInput.addEventListener('input', function() {
+            const v = Math.max(1, parseInt(dsHorizonInput.value, 10) || 1);
+            if (v <= 52) dsHorizonSlider.value = v;
+            dsUpdateSliderFill(v);
+            renderDsFeatSummary();
+            exposeTabState();
+          });
+          dsUpdateSliderFill(1);
+        }
+
+        function renderDsTargetOptions() {
+          if (!dsTargetSel) return;
+          const allCols = [
+            ...columns,
+            ...derivedColumns.map(d => ({ name: d.name, dtype: d.dtype || 'float' })),
+          ];
+          const numCols = allCols.filter(c => {
+            const cfg = columnConfig[c.name];
+            const castType = cfg ? cfg.dtype : c.dtype;
+            return castType !== 'str' && castType !== 'datetime';
+          });
+          const prev = dsTargetSel.value;
+          dsTargetSel.innerHTML = '<option value="">— выберите целевую переменную —</option>' +
+            numCols.map(c => `<option value="${c.name}"${c.name === prev ? ' selected' : ''}>${c.name}</option>`).join('');
+          renderDsFeatSummary();
+          exposeTabState();
+        }
+
+        if (dsTargetSel) {
+          dsTargetSel.addEventListener('change', function() {
+            dsFutureSafe.clear();
+            renderDsFeatSummary();
+            renderPreview();
+            exposeTabState();
+          });
+        }
+
+        function dsFeatTypeBadge(colName) {
+          const col = columns.find(c => c.name === colName);
+          const cfg = columnConfig[colName];
+          const castType = cfg ? cfg.dtype : (col ? col.dtype : '');
+          if (castType === 'str') return '<span class="ml-type-badge t-cat">cat</span>';
+          if (castType === 'float' || (castType === '' && col && col.dtype && col.dtype.includes('float')))
+            return '<span class="ml-type-badge t-flt">float</span>';
+          return '<span class="ml-type-badge t-int">int</span>';
+        }
+
+        function renderDsFeatSummary() {
+          if (!dsFeatSummary) return;
+          const target = getDsTarget();
+          if (!target) {
+            dsFeatSummary.innerHTML = '<p class="ds-cal-hint">Выберите целевую переменную выше — остальные активные колонки станут признаками</p>';
+            if (dsHorizonHint) dsHorizonHint.textContent = '';
+            return;
+          }
+          const horizon = getDsHorizon();
+          const features = getDsFeatures();
+          const showToggle = horizon > 1;
+
+          if (dsHorizonHint) {
+            dsHorizonHint.textContent = horizon > 1
+              ? `target сдвигается на ${horizon} шагов вперёд`
+              : '';
+          }
+
+          if (features.length === 0) {
+            dsFeatSummary.innerHTML = '<p class="ds-cal-hint">Нет активных признаков — выберите колонки в Column Configuration</p>';
+            return;
+          }
+
+          const datasetTags = features.map(name => {
+            const isFuture = dsFutureSafe.has(name) && showToggle;
+            const isCat = (function() {
+              const cfg = columnConfig[name];
+              const col = columns.find(c => c.name === name);
+              const ct = cfg ? cfg.dtype : (col ? col.dtype : '');
+              return ct === 'str';
+            })();
+            const cls = 'ds-feat-tag' + (isCat ? ' cat' : '') + (showToggle ? ' toggleable' : '') + (isFuture ? ' future-safe' : '');
+            const icon = showToggle
+              ? `<span class="ds-feat-future-icon" title="${isFuture ? 'Значение на дату прогноза t+h' : 'Значение на дату origin t'}">📅</span>`
+              : '';
+            const toggle = showToggle
+              ? ` onclick="(function(){var s=window.__dsFutureSafe;if(s.has('${name}')){s.delete('${name}')}else{s.add('${name}')};window.__dsRenderFeatSummary&&window.__dsRenderFeatSummary()})()"`
+              : '';
+            return `<span class="${cls}" title="${name}"${toggle}>${name}${dsFeatTypeBadge(name)}${icon}</span>`;
+          }).join('');
+
+          let autoTags = '';
+          if (horizon > 1) {
+            autoTags = '<span class="ds-feat-tag auto-add" title="Integer 1…N, добавляется при расширении датасета">horizon<span class="ml-type-badge t-int">int</span></span>';
+          }
+
+          const numDs = features.filter(name => {
+            const cfg = columnConfig[name];
+            const col = columns.find(c => c.name === name);
+            const ct = cfg ? cfg.dtype : (col ? col.dtype : '');
+            return ct !== 'str';
+          }).length;
+          const catDs = features.length - numDs;
+          const totalInModel = features.length + (horizon > 1 ? 1 : 0);
+
+          const titleHtml = `<div class="ds-feat-summary-title">Признаков в модели: <strong>${totalInModel}</strong>`
+            + (catDs > 0 ? ` &nbsp;<span style="font-size:10px;font-weight:400;color:var(--textMuted)">(${catDs} категориальных → label-encoded)</span>` : '')
+            + '</div>';
+
+          const dsSection = `<div class="ds-feat-section"><div class="ds-feat-section-lbl">Из датасета (${features.length})</div><div class="ds-feat-tags">${datasetTags}</div></div>`;
+          const autoSection = autoTags ? `<div class="ds-feat-section"><div class="ds-feat-section-lbl">Авто-добавляемые</div><div class="ds-feat-tags">${autoTags}</div></div>` : '';
+
+          const hintHtml = showToggle
+            ? '<p class="ds-feat-future-hint">Кликните на признак, чтобы переключить 📅 — значение будет взято из <strong>даты прогноза t+h</strong> (актуально для промо-флагов, calendar marks и т.д.).</p>'
+            : '';
+
+          dsFeatSummary.innerHTML = titleHtml + dsSection + autoSection + hintHtml;
+          exposeTabState();
+        }
+
+        window.__dsFutureSafe = dsFutureSafe;
+        window.__dsRenderFeatSummary = function() { renderDsFeatSummary(); exposeTabState(); };
 
         function getDatasetState() {
           const payload = {};
@@ -4419,6 +4670,7 @@
               else selectedCols.add(col.name);
               th.classList.toggle('selected');
               delete _labelMaps[col.name];
+              renderDsFeatSummary();
               renderPreview();
             });
             th.appendChild(nameSpan);
@@ -4473,6 +4725,7 @@
             sel.addEventListener('change', () => {
               if (!columnConfig[col.name]) columnConfig[col.name] = {};
               columnConfig[col.name].dtype = sel.value;
+              renderDsTargetOptions();
               renderPreview();
             });
             td.appendChild(sel);
@@ -4536,6 +4789,7 @@
           colTbody.appendChild(trEnc);
 
           renderEncodingMapping();
+          renderDsTargetOptions();
         }
 
         // ——— Encoding mapping viewer ———
@@ -4737,12 +4991,21 @@
           }
 
           // Header
+          const dsTarget = getDsTarget();
+          const dsFeats = new Set(getDsFeatures());
           const trH = document.createElement('tr');
           visCols.forEach(col => {
             const th = document.createElement('th');
             let arrow = '';
             if (col === currentSortCol) arrow = currentSortDir === 'asc' ? ' ↑' : ' ↓';
-            th.innerHTML = esc(col) + `<span class="sort-arrow">${arrow}</span>`;
+            let roleBadge = '';
+            if (col === dsTarget) {
+              th.classList.add('is-target');
+              roleBadge = '<span style="font-size:9px;font-weight:500;color:#e8c237;margin-left:3px;vertical-align:middle">TARGET</span>';
+            } else if (dsFeats.has(col)) {
+              th.classList.add('is-feature');
+            }
+            th.innerHTML = esc(col) + roleBadge + `<span class="sort-arrow">${arrow}</span>`;
             th.addEventListener('click', () => {
               if (currentSortCol === col) {
                 currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
@@ -5124,6 +5387,25 @@
           dsInfo.innerHTML = '<span class="ml-ds-badge">' + (currentDs.has_split ? 'has split' : 'auto 80/20') + '</span>' +
             ' &nbsp; ' + colDesc + ', ' + currentDs.rows + ' rows';
           renderColumns();
+          // Pre-fill target and horizon from Dataset tab if configured
+          var dsState = window.__dsTabState || {};
+          if (dsState.target && targetSel) {
+            var opt = [...targetSel.options].find(function(o) { return o.value === dsState.target; });
+            if (opt) {
+              targetSel.value = dsState.target;
+              if (dsState.futureSafe && dsState.futureSafe.length) {
+                dsState.futureSafe.forEach(function(f) { futureSafeFeatures.add(f); });
+              }
+              renderFeatureSummary();
+            }
+          }
+          if (dsState.horizon && horizonInput) {
+            var h = parseInt(dsState.horizon, 10) || 1;
+            horizonInput.value = h;
+            if (horizonSlider && h <= 52) horizonSlider.value = h;
+            updateSliderFill(h);
+            renderFeatureSummary();
+          }
           colsSec.style.display = '';
           modelSec.style.display = '';
           lmSec.style.display = '';
