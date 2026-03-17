@@ -2536,6 +2536,9 @@
       <!-- Training: unified ML config + dataset preparation -->
       <div class="screen" id="screenTraining">
         <div class="ds-body">
+          <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:8px">
+            <button type="button" id="trainingRefreshBtn" class="btn btn-xs" style="font-size:12px;padding:3px 10px;display:flex;align-items:center;gap:4px" title="Reload dataset from Factors tab">&#x21bb; Refresh</button>
+          </div>
           <p class="ds-error" id="dsError"></p>
 
           <!-- 1. Train / Val / Test split -->
@@ -5571,6 +5574,9 @@
             });
         }
 
+        var refreshBtn = document.getElementById('trainingRefreshBtn');
+        if (refreshBtn) refreshBtn.addEventListener('click', onActivated);
+
         window.__factorConstructorTraining = { onActivated: onActivated };
       })();
 
@@ -6519,6 +6525,7 @@
           dateFreq: el.dateFreq?.value ?? '',
         };
       }
+      window.collectFactorsState = collectFactorsState;
 
       function applyFactorsState(data) {
         if (!data) return;

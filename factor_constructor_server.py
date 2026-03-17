@@ -1235,14 +1235,25 @@ def api_dataset_info():
     state = data.get("state") or data
     max_rows = min(int(data.get("max_rows", 10)), 50)
     try:
-        result = export_preview(state, max_preview_rows=max_rows)
-        cols = result.get("preview_columns", [])
-        rows = result.get("preview_rows", [])
+        # Always build full dataset for column discovery
+        # (different groups may produce different columns, e.g. promo)
+        import random as _rnd
+        full_result = export_preview(state, max_preview_rows=None)
+        all_cols = full_result.get("preview_columns", [])
+        all_rows = full_result.get("preview_rows", [])
         col_info = []
-        for col in cols:
-            values = [r.get(col) for r in rows if r.get(col) is not None]
+        for col in all_cols:
+            values = [r.get(col) for r in all_rows[:200] if r.get(col) is not None]
             dtype = _infer_column_dtype(values, col)
             col_info.append({"name": col, "dtype": dtype})
+        # Preview: random sample of IDs, all dates per ID
+        cols = all_cols
+        if all_rows and max_rows:
+            unique_ids = list({r.get("id") for r in all_rows})
+            sampled_ids = set(_rnd.sample(unique_ids, min(max_rows, len(unique_ids))))
+            rows = [r for r in all_rows if r.get("id") in sampled_ids]
+        else:
+            rows = all_rows
         factors_state = state.get("factors", {})
         dl = factors_state.get("dateLeft", "2022-01-01")
         dr = factors_state.get("dateRight", "2023-01-01")
