@@ -41,10 +41,3 @@ class Number(ParamType):
 class Coefficient(ParamType):
     min = -100.
     max = 100.
-
-
-p = Precision()
-proba = Probability()
-print(p._sampler())
-# print(proba._sampler())
-print(p.sample())

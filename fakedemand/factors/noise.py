@@ -6,11 +6,17 @@ to avoid heteroscedasticity and make the data more realistic.
 """
 
 from fakedemand.core import Factor
+from .sales import Sales
+import numpy as np
+from operator import add
 import numpy as np
 
 
 class Noise(Factor):
     name = 'noise'
+    # Additive effect on Sales; ensure this factor is applied AFTER Sales
+    previous_plug_in_dependencies = []
+    previous_plug_in_applier = {Sales: np.add}
     
     def __init__(self, noise_level: float = 0.1, noise_type: str = 'normal'):
         """
@@ -28,10 +34,10 @@ class Noise(Factor):
         """Generate noise values based on the specified type and level."""
         if self.noise_type == 'normal':
             # Normal distribution noise
-            return np.random.normal(0, self.noise_level, self.num_points)
+            return np.round(np.random.normal(0, self.noise_level, self.num_points), 3)
         elif self.noise_type == 'uniform':
             # Uniform distribution noise
-            return np.random.uniform(-self.noise_level, self.noise_level, self.num_points)
+            return np.round(np.random.uniform(-self.noise_level, self.noise_level, self.num_points), 3)
         elif self.noise_type == 'poisson':
             # Poisson distribution noise (always positive)
             return np.random.poisson(self.noise_level, self.num_points)
@@ -57,3 +63,5 @@ class Noise(Factor):
         # Add noise to the final values
         self.processed_values = own_values
         return self.processed_values
+
+

@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Иерархия — веса и объекты</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+      color: #1a1a1a;
+      background: #fafafa;
+    }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 16px 0; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    .toolbar label { display: flex; align-items: center; gap: 6px; }
+    .toolbar input[type="number"] { width: 100px; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .toolbar .hint { color: #666; font-size: 12px; }
+    .btn {
+      padding: 6px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn:hover { background: #f0f0f0; }
+    .btn.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .btn.primary:hover { background: #333; }
+    .btn.danger { border-color: #c00; color: #c00; }
+    .btn.danger:hover { background: #ffe0e0; }
+    .tree { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; }
+    .node {
+      margin: 4px 0;
+      padding: 6px 8px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .node:hover { background: #f5f5f5; }
+    .node.dragging { opacity: 0.5; background: #e8e8e8; }
+    .node.drop-target { background: #e3f2fd; box-shadow: 0 0 0 2px #2196f3; }
+    .node .indent { flex-shrink: 0; }
+    .drag-handle {
+      cursor: grab;
+      padding: 6px 8px;
+      min-width: 24px;
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      font-size: 14px;
+      line-height: 1;
+      user-select: none;
+      border-radius: 4px;
+    }
+    .drag-handle:hover { color: #666; background: #eee; }
+    .drag-handle:active { cursor: grabbing; }
+    .node input.name { flex: 1; min-width: 120px; max-width: 200px; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; }
+    .node input.weight { width: 64px; padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; text-align: right; }
+    .node .count { color: #666; font-size: 12px; min-width: 72px; }
+    .node .actions { display: flex; gap: 4px; }
+    .node .actions .btn { padding: 4px 8px; font-size: 12px; }
+    .children { margin-left: 28px; border-left: 2px solid #ccc; padding-left: 12px; margin-top: 6px; margin-bottom: 6px; background: #f9f9f9; border-radius: 0 6px 6px 0; padding-top: 4px; padding-bottom: 4px; }
+    .level-badge { font-size: 11px; color: #888; margin-right: 4px; }
+    .weight-sum { font-size: 11px; margin-left: 8px; }
+    .children .weight-sum { margin-left: 20px; margin-top: 10px; }
+    .weight-sum.ok { color: #080; }
+    .weight-sum.err { color: #c00; }
+    .node.err-weight .weight { border-color: #c00; background: #fff0f0; }
+    .btn.small { padding: 2px 6px; font-size: 11px; }
+    .file-input { display: none; }
+    .export-import { display: flex; gap: 8px; margin-left: auto; }
+    .sort-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      border-bottom: 2px solid #e0e0e0;
+      padding: 0 4px 0 0;
+    }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      margin-bottom: -2px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: #eee;
+      color: #555;
+      cursor: pointer;
+      font-size: 14px;
+      user-select: none;
+    }
+    .tab:hover { background: #e5e5e5; color: #1a1a1a; }
+    .tab.active { background: #fff; color: #1a1a1a; border-color: #e0e0e0; border-bottom: 2px solid #fff; }
+    .tab .tab-close {
+      padding: 0 4px;
+      font-size: 16px;
+      line-height: 1;
+      color: #999;
+      border-radius: 4px;
+    }
+    .tab .tab-close:hover { color: #c00; background: #ffe0e0; }
+    .tab-btn-add {
+      padding: 8px 12px;
+      margin-bottom: -2px;
+      border: 1px dashed #999;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: #666;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tab-btn-add:hover { border-color: #1a1a1a; color: #1a1a1a; }
+    .global-panel {
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    .global-panel-title,
+    .global-panel h2 { font-size: 1rem; font-weight: 600; margin: 0 0 10px 0; }
+    .global-panel .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+    .global-panel .row:last-child { margin-bottom: 0; }
+    .global-panel label { display: flex; align-items: center; gap: 8px; }
+    .global-panel input[type="number"] { width: 100px; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .global-panel .proportion-slider-wrap { display: flex; align-items: center; gap: 10px; }
+    .global-panel input[type="range"] { width: 120px; }
+    .global-panel .proportion-value { min-width: 48px; font-size: 13px; color: #555; }
+    .global-panel .prompt-row { display: block; margin-bottom: 8px; }
+    .global-panel .prompt-row label { display: block; margin-bottom: 4px; font-weight: 500; font-size: 13px; }
+    .global-panel .prompt-input { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; font-family: inherit; resize: vertical; }
+    .global-panel .prompt-input::placeholder { color: #999; }
+    .export-dropdown { position: relative; display: inline-block; }
+    .export-dropdown-trigger { display: inline-flex; align-items: center; gap: 6px; }
+    .export-dropdown-trigger .arrow { font-size: 10px; opacity: 0.8; }
+    .export-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 4px;
+      min-width: 180px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      z-index: 100;
+      padding: 4px 0;
+    }
+    .export-dropdown.open .export-dropdown-menu { display: block; }
+    .export-dropdown-menu button {
+      display: block;
+      width: 100%;
+      padding: 8px 14px;
+      border: none;
+      background: none;
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+      color: #1a1a1a;
+    }
+    .export-dropdown-menu button:hover { background: #f0f0f0; }
+    .collapsible {
+      margin-bottom: 16px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    .collapsible-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      background: #f5f5f5;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .collapsible-header:hover { background: #eee; }
+    .collapsible.collapsed .collapsible-header { border-bottom: none; }
+    .collapsible-header .twist {
+      font-size: 12px;
+      transition: transform 0.2s;
+      opacity: 0.7;
+    }
+    .collapsible.collapsed .collapsible-header .twist { transform: rotate(-90deg); }
+    .collapsible-body { }
+    .collapsible.collapsed .collapsible-body { display: none; }
+  </style>
+</head>
+<body>
+  <div class="global-panel" id="globalPanel">
+    <h2 class="global-panel-title">Глобальные настройки</h2>
+    <div class="row">
+      <label>
+        Итого строк (декартово произведение N по вкладкам):
+        <input type="number" id="globalTotalRows" min="1" placeholder="не задано" />
+      </label>
+      <span class="hint" id="globalTotalHint"></span>
+    </div>
+    <div class="row" id="proportionRow" style="display: none;">
+      <label>Доля первой иерархии (N₁ : N₂):</label>
+      <div class="proportion-slider-wrap">
+        <input type="range" id="proportionSlider" min="0.05" max="0.95" step="0.05" value="0.5" />
+        <span class="proportion-value" id="proportionValue">50% : 50%</span>
+      </div>
+    </div>
+    <div class="row prompt-row">
+      <label for="hierarchyPromptInput">Промпт для генерации иерархий</label>
+      <textarea id="hierarchyPromptInput" class="prompt-input" placeholder="Опишите иерархии текстом, например: товары по категориям Еда и Non-food, регионы Центр и Юг с городами…" rows="3"></textarea>
+      <div class="prompt-actions" style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
+        <button type="button" class="btn primary" id="btnGenerateFromPrompt" title="Заглушка: эмулирует ответ LLM">Сгенерировать по промпту</button>
+        <span class="hint" id="promptStatus"></span>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="btnImportAll" title="Загрузить полный JSON и переконфигурировать страницу">Импорт всего</button>
+      <input type="file" class="file-input" id="fileInputAll" accept=".json" />
+      <div class="export-dropdown" id="exportDropdown">
+        <button type="button" class="btn primary export-dropdown-trigger" id="exportDropdownTrigger" title="Глобальный экспорт">
+          Глобальный экспорт <span class="arrow">▼</span>
+        </button>
+        <div class="export-dropdown-menu">
+          <button type="button" data-action="download">Сохранить в файл</button>
+          <button type="button" data-action="newtab">Открыть в новой вкладке</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs-row" id="tabsRow"></div>
+  <div class="collapsible" data-block="toolbar1">
+    <div class="collapsible-header">Параметры вкладки <span class="twist">▼</span></div>
+    <div class="collapsible-body">
+  <div class="toolbar">
+    <label>
+      Название иерархии:
+      <input type="text" id="hierarchyName" placeholder="Название" style="width: 140px;" />
+    </label>
+    <label>
+      Всего объектов (N):
+      <input type="number" id="globalN" min="0" placeholder="не задано" />
+    </label>
+    <label class="sort-row">
+      Сортировка:
+      <select id="sortBy">
+        <option value="name">по названию</option>
+        <option value="count">по кол-ву объектов</option>
+      </select>
+    </label>
+    <span class="hint">Пусто — показываются только веса.</span>
+    <div class="export-import">
+      <button type="button" class="btn" id="btnImport">Импорт</button>
+      <input type="file" class="file-input" id="fileInput" accept=".json" />
+      <button type="button" class="btn primary" id="btnExport">Экспорт JSON</button>
+    </div>
+  </div>
+    </div>
+  </div>
+  <div class="collapsible" data-block="tree">
+    <div class="collapsible-header">Дерево <span class="twist">▼</span></div>
+    <div class="collapsible-body">
+  <div class="toolbar" style="margin-bottom: 12px;">
+    <button type="button" class="btn primary" id="btnAddRoot">+ Узел на верхнем уровне</button>
+    <button type="button" class="btn" id="btnUniform">Равномерное распределение</button>
+  </div>
+  <div class="tree" id="treeRoot"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let idCounter = 0;
+      function nextId() { return 'n' + (++idCounter); }
+      function nextHierarchyId() { return 'h' + (++idCounter); }
+      function round2(x) {
+        const n = Number(x);
+        return isNaN(n) ? x : Math.round(n * 100) / 100;
+      }
+
+      function createNode(name, weight, children) {
+        return {
+          id: nextId(),
+          name: name || 'Узел',
+          weight: weight == null ? 1 : weight,
+          children: children || []
+        };
+      }
+
+      function defaultTree() {
+        return [
+          createNode('Еда', 0.7, [
+            createNode('Мороженое', 0.5, []),
+            createNode('Газ. напитки', 0.5, [])
+          ]),
+          createNode('Non-food', 0.3, [
+            createNode('Пакеты', 1, [])
+          ])
+        ];
+      }
+
+      function defaultTreeStores() {
+        return [
+          createNode('Центральная Россия', 1 / 3, [
+            createNode('Москва', 1 / 3, []),
+            createNode('Тверь', 1 / 3, []),
+            createNode('Нижний Новгород', 1 / 3, [])
+          ]),
+          createNode('Юг', 1 / 3, [
+            createNode('Сочи', 0.5, []),
+            createNode('Краснодар', 0.5, [])
+          ]),
+          createNode('Север', 1 / 3, [
+            createNode('Санкт-Петербург', 1 / 3, []),
+            createNode('Вологда', 1 / 3, []),
+            createNode('Петрозаводск', 1 / 3, [])
+          ])
+        ];
+      }
+
+      function getDefaultTreeForName(name) {
+        if (name === 'Магазины') return defaultTreeStores();
+        return defaultTree();
+      }
+
+      function createHierarchy(name, n, children) {
+        return {
+          id: nextHierarchyId(),
+          name: name || 'Новая иерархия',
+          n: n == null ? '' : n,
+          children: children || getDefaultTreeForName(name || '')
+        };
+      }
+
+      function ensureIds(nodes) {
+        nodes.forEach(n => {
+          if (!n.id) n.id = nextId();
+          if (n.children && n.children.length) ensureIds(n.children);
+        });
+      }
+
+      let hierarchies = [
+        createHierarchy('Товары', '', defaultTree()),
+        createHierarchy('Магазины', '', defaultTreeStores())
+      ];
+      let activeId = hierarchies[0].id;
+      var _dragPayload = null;
+
+      function getActiveHierarchy() {
+        return hierarchies.find(h => h.id === activeId) || hierarchies[0];
+      }
+
+      function setActiveHierarchy(id) {
+        if (hierarchies.some(h => h.id === id)) {
+          activeId = id;
+          syncNInput();
+          renderTabs();
+          render();
+        }
+      }
+
+      function addHierarchy() {
+        const h = createHierarchy('Новая иерархия', '', defaultTree());
+        hierarchies.push(h);
+        activeId = h.id;
+        syncNInput();
+        renderTabs();
+        render();
+      }
+
+      function removeHierarchy(id) {
+        if (hierarchies.length <= 1) return;
+        const idx = hierarchies.findIndex(h => h.id === id);
+        if (idx < 0) return;
+        hierarchies.splice(idx, 1);
+        if (activeId === id) {
+          activeId = hierarchies[Math.max(0, idx - 1)].id;
+          syncNInput();
+        }
+        renderTabs();
+        render();
+      }
+
+      function syncNInput() {
+        const h = getActiveHierarchy();
+        const nEl = document.getElementById('globalN');
+        if (nEl) nEl.value = h.n === '' || h.n == null ? '' : String(h.n);
+        const nameEl = document.getElementById('hierarchyName');
+        if (nameEl) nameEl.value = h.name || '';
+      }
+
+      function getSortBy() {
+        const sel = document.getElementById('sortBy');
+        return (sel && sel.value) ? sel.value : 'name';
+      }
+
+      function weightSum(nodes) {
+        return nodes.reduce((s, c) => s + (Number(c.weight) || 0), 0);
+      }
+
+      function sortSiblings(nodes, byCount) {
+        if (!nodes || nodes.length <= 1) return;
+        const N = getGlobalN();
+        const children = getActiveHierarchy().children;
+        if (byCount && N != null && N > 0) {
+          assignCountsToLeaves(children, N);
+          nodes.sort((a, b) => (subtreeCount(b) || 0) - (subtreeCount(a) || 0));
+        } else {
+          nodes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru'));
+        }
+        nodes.forEach(n => { if (n.children && n.children.length > 1) sortSiblings(n.children, byCount); });
+      }
+
+      function getGlobalN() {
+        const h = getActiveHierarchy();
+        const raw = (h.n !== undefined && h.n !== null) ? String(h.n).trim() : '';
+        if (raw === '') return null;
+        const num = parseInt(raw, 10);
+        return isNaN(num) || num < 0 ? null : num;
+      }
+
+      function normalizeWeights(nodes) {
+        const sum = nodes.reduce((s, c) => s + (Number(c.weight) || 0), 0);
+        if (sum <= 0) return nodes.map(() => 1 / nodes.length);
+        return nodes.map(c => (Number(c.weight) || 0) / sum);
+      }
+
+      function applyUniformWeights(children) {
+        if (!children || children.length === 0) return;
+        const w = 1 / children.length;
+        children.forEach(n => {
+          n.weight = w;
+          if (n.children && n.children.length > 0) applyUniformWeights(n.children);
+        });
+      }
+
+      function collectLeavesWithShare(nodes, parentNormWeight) {
+        const norms = normalizeWeights(nodes);
+        const out = [];
+        nodes.forEach((node, i) => {
+          const w = parentNormWeight * norms[i];
+          if (!node.children || node.children.length === 0) {
+            out.push({ node, share: w });
+          } else {
+            out.push(...collectLeavesWithShare(node.children, w));
+          }
+        });
+        return out;
+      }
+
+      function assignCountsToLeaves(children, N) {
+        const leaves = collectLeavesWithShare(children, 1);
+        const sumShare = leaves.reduce((s, l) => s + l.share, 0);
+        const scale = sumShare > 0 ? 1 / sumShare : 0;
+        const exact = leaves.map(l => (l.share * scale) * N);
+        const counts = exact.map(x => Math.floor(x));
+        let remainder = N - counts.reduce((a, b) => a + b, 0);
+        const frac = exact.map((x, i) => ({ i, f: x - counts[i] })).sort((a, b) => b.f - a.f);
+        for (let r = 0; r < remainder; r++) counts[frac[r].i]++;
+        leaves.forEach((l, i) => { l.node._count = counts[i]; });
+        return leaves;
+      }
+
+      function subtreeCount(node) {
+        if (!node.children || node.children.length === 0) return node._count || 0;
+        return node.children.reduce((s, c) => s + subtreeCount(c), 0);
+      }
+
+      function getNodeDisplayCount(node) {
+        if (!node.children || node.children.length === 0) return node._count != null ? node._count : '—';
+        return subtreeCount(node);
+      }
+
+      function normalizeLevel(siblings) {
+        const sum = weightSum(siblings);
+        if (sum <= 0) return;
+        siblings.forEach(n => { n.weight = (Number(n.weight) || 0) / sum; });
+        render();
+      }
+
+      function findNodeAndParent(children, nodeId, parentId) {
+        parentId = parentId || 'root';
+        for (let i = 0; i < children.length; i++) {
+          if (children[i].id === nodeId) return { parentArr: children, index: i, parentId: parentId };
+          if (children[i].children && children[i].children.length) {
+            const r = findNodeAndParent(children[i].children, nodeId, children[i].id);
+            if (r) return r;
+          }
+        }
+        return null;
+      }
+
+      function getParentArrByParentId(parentId) {
+        const rootChildren = getActiveHierarchy().children;
+        if (parentId === 'root') return rootChildren;
+        const node = findNodeById(rootChildren, parentId);
+        return node ? (node.children || []) : null;
+      }
+
+      function findNodeById(children, id) {
+        for (let i = 0; i < children.length; i++) {
+          if (children[i].id === id) return children[i];
+          if (children[i].children && children[i].children.length) {
+            const r = findNodeById(children[i].children, id);
+            if (r) return r;
+          }
+        }
+        return null;
+      }
+
+      function moveNode(dragNodeId, dragParentId, targetParentId, targetIdx) {
+        const rootChildren = getActiveHierarchy().children;
+        const found = findNodeAndParent(rootChildren, dragNodeId, 'root');
+        const targetParentArr = getParentArrByParentId(targetParentId);
+        if (!found || !targetParentArr || found.parentId !== dragParentId || found.parentArr !== targetParentArr) return;
+        const fromIdx = found.index;
+        if (fromIdx === targetIdx) return;
+        const node = targetParentArr.splice(fromIdx, 1)[0];
+        const insertIdx = targetIdx > fromIdx ? targetIdx - 1 : targetIdx;
+        targetParentArr.splice(insertIdx, 0, node);
+        render();
+      }
+
+      function renderNode(node, depth, parentArr, idx, parentId) {
+        parentId = parentId || 'root';
+        const div = document.createElement('div');
+        div.className = 'node';
+        div.dataset.id = node.id;
+        div.dataset.parentId = parentId;
+        div.dataset.idx = idx;
+
+        const handle = document.createElement('span');
+        handle.className = 'drag-handle';
+        handle.title = 'Перетащите для изменения порядка';
+        handle.textContent = '⋮⋮';
+        handle.draggable = true;
+        handle.addEventListener('dragstart', function (e) {
+          var payload = { nodeId: node.id, parentId: parentId };
+          _dragPayload = payload;
+          e.dataTransfer.setData('text/plain', JSON.stringify(payload));
+          e.dataTransfer.effectAllowed = 'move';
+          div.classList.add('dragging');
+        });
+        handle.addEventListener('dragend', function () {
+          _dragPayload = null;
+          div.classList.remove('dragging');
+          document.querySelectorAll('.node.drop-target').forEach(el => el.classList.remove('drop-target'));
+        });
+        div.appendChild(handle);
+
+        const indent = document.createElement('span');
+        indent.className = 'indent';
+        indent.style.width = (depth * 24) + 'px';
+        div.appendChild(indent);
+
+        const levelBadge = document.createElement('span');
+        levelBadge.className = 'level-badge';
+        levelBadge.textContent = 'L' + depth;
+        div.appendChild(levelBadge);
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'name';
+        nameInput.value = node.name;
+        nameInput.placeholder = 'Название';
+        nameInput.addEventListener('input', () => { node.name = nameInput.value; });
+        div.appendChild(nameInput);
+
+        const sumHere = weightSum(parentArr);
+        const weightOk = Math.abs(sumHere - 1) < 1e-6;
+        if (!weightOk) div.classList.add('err-weight');
+
+        const weightInput = document.createElement('input');
+        weightInput.type = 'number';
+        weightInput.className = 'weight';
+        weightInput.step = 'any';
+        weightInput.min = '0';
+        weightInput.value = round2(node.weight);
+        weightInput.title = 'Локальный вес на этом уровне (сумма уровня должна быть 1)';
+        weightInput.addEventListener('input', () => {
+          const v = parseFloat(weightInput.value);
+          node.weight = isNaN(v) ? 0 : v;
+          render();
+        });
+        div.appendChild(weightInput);
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'count';
+        const N = getGlobalN();
+        if (N != null && N > 0) {
+          assignCountsToLeaves(getActiveHierarchy().children, N);
+          countSpan.textContent = '→ ' + getNodeDisplayCount(node);
+        } else {
+          const w = node.weight;
+          countSpan.textContent = (w != null && w !== '') ? 'вес ' + round2(w) : '';
+        }
+        div.appendChild(countSpan);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const addChild = document.createElement('button');
+        addChild.type = 'button';
+        addChild.className = 'btn';
+        addChild.textContent = '+ дочерний';
+        addChild.title = 'Добавить узел на уровень ниже';
+        addChild.addEventListener('click', () => {
+          if (!node.children) node.children = [];
+          node.children.push(createNode('', 1, []));
+          render();
+        });
+        const addLevel = document.createElement('button');
+        addLevel.type = 'button';
+        addLevel.className = 'btn small';
+        addLevel.textContent = '+ уровень';
+        addLevel.title = 'Вставить новый уровень между этим узлом и его детьми';
+        addLevel.addEventListener('click', () => {
+          const oldChildren = node.children || [];
+          node.children = [createNode('Новый уровень', 1, oldChildren)];
+          render();
+        });
+        const addSibling = document.createElement('button');
+        addSibling.type = 'button';
+        addSibling.className = 'btn';
+        addSibling.textContent = '+ сосед';
+        addSibling.addEventListener('click', () => {
+          parentArr.splice(idx + 1, 0, createNode('', 1, []));
+          render();
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn danger';
+        delBtn.textContent = '−';
+        delBtn.addEventListener('click', () => {
+          parentArr.splice(idx, 1);
+          render();
+        });
+        actions.appendChild(addChild);
+        if (node.children && node.children.length > 0) actions.appendChild(addLevel);
+        actions.appendChild(addSibling);
+        actions.appendChild(delBtn);
+        div.appendChild(actions);
+
+        if (node.children && node.children.length > 0) {
+          const childWrap = document.createElement('div');
+          childWrap.className = 'children';
+          const sumChild = weightSum(node.children);
+          const childWeightOk = Math.abs(sumChild - 1) < 1e-6;
+          node.children.forEach((ch, i) => childWrap.appendChild(renderNode(ch, depth + 1, node.children, i, node.id)));
+          const sumRow = document.createElement('div');
+          sumRow.className = 'weight-sum ' + (childWeightOk ? 'ok' : 'err');
+          sumRow.appendChild(document.createTextNode('Сумма весов: ' + sumChild.toFixed(2) + (childWeightOk ? '' : ' (должно быть 1) ')));
+          const normBtn = document.createElement('button');
+          normBtn.type = 'button';
+          normBtn.className = 'btn small';
+          normBtn.textContent = 'Нормализовать';
+          normBtn.addEventListener('click', () => normalizeLevel(node.children));
+          sumRow.appendChild(normBtn);
+          childWrap.appendChild(sumRow);
+          div.appendChild(childWrap);
+        }
+
+        return div;
+      }
+
+      function render() {
+        const root = document.getElementById('treeRoot');
+        root.innerHTML = '';
+        const children = getActiveHierarchy().children;
+        children.forEach((node, i) => root.appendChild(renderNode(node, 0, children, i, 'root')));
+        const rootSum = weightSum(children);
+        const rootOk = Math.abs(rootSum - 1) < 1e-6;
+        const sumRow = document.createElement('div');
+        sumRow.className = 'weight-sum ' + (rootOk ? 'ok' : 'err');
+        sumRow.style.marginTop = '8px';
+        sumRow.style.paddingTop = '8px';
+        sumRow.style.borderTop = '1px solid #eee';
+        sumRow.textContent = 'Верхний уровень — сумма весов: ' + rootSum.toFixed(2) + (rootOk ? '' : ' (должно быть 1)');
+        const normBtn = document.createElement('button');
+        normBtn.type = 'button';
+        normBtn.className = 'btn small';
+        normBtn.textContent = 'Нормализовать';
+        normBtn.style.marginLeft = '8px';
+        normBtn.addEventListener('click', () => normalizeLevel(children));
+        sumRow.appendChild(normBtn);
+        root.appendChild(sumRow);
+      }
+
+      function renderTabs() {
+        const row = document.getElementById('tabsRow');
+        row.innerHTML = '';
+        hierarchies.forEach(h => {
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = 'tab' + (h.id === activeId ? ' active' : '');
+          tab.title = 'Переключиться на иерархию «' + h.name + '»';
+          tab.addEventListener('click', (e) => {
+            if (e.target.classList.contains('tab-close')) return;
+            setActiveHierarchy(h.id);
+          });
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = h.name;
+          tab.appendChild(nameSpan);
+          const close = document.createElement('span');
+          close.className = 'tab-close';
+          close.title = 'Удалить иерархию';
+          close.textContent = '×';
+          if (hierarchies.length <= 1) close.style.display = 'none';
+          close.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeHierarchy(h.id);
+          });
+          tab.appendChild(close);
+          row.appendChild(tab);
+        });
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'tab-btn-add';
+        addBtn.textContent = '+ Добавить иерархию';
+        addBtn.addEventListener('click', addHierarchy);
+        row.appendChild(addBtn);
+        updateProportionVisibility();
+        updateProportionLabel();
+        updateGlobalHint();
+      }
+
+      const treeRootEl = document.getElementById('treeRoot');
+      treeRootEl.addEventListener('dragover', function (e) {
+        const row = e.target.closest('.node');
+        if (!row) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        document.querySelectorAll('.node.drop-target').forEach(function (n) { n.classList.remove('drop-target'); });
+        if (!row.classList.contains('dragging')) row.classList.add('drop-target');
+      });
+      treeRootEl.addEventListener('drop', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var row = treeRootEl.querySelector('.node.drop-target');
+        if (!row) row = e.target.closest('.node');
+        if (!row) return;
+        row.classList.remove('drop-target');
+        var data = null;
+        var raw = e.dataTransfer.getData('text/plain');
+        if (raw) { try { data = JSON.parse(raw); } catch (_) {} }
+        if (!data && _dragPayload) data = _dragPayload;
+        if (!data || !data.nodeId || data.parentId !== row.dataset.parentId) return;
+        if (row.dataset.id === data.nodeId) return;
+        var targetIdx = parseInt(row.dataset.idx, 10);
+        if (isNaN(targetIdx)) return;
+        moveNode(data.nodeId, data.parentId, row.dataset.parentId, targetIdx);
+      });
+
+      document.getElementById('hierarchyName').addEventListener('input', function () {
+        getActiveHierarchy().name = this.value.trim() || 'Новая иерархия';
+        renderTabs();
+      });
+      document.getElementById('globalN').addEventListener('input', function () {
+        const h = getActiveHierarchy();
+        const raw = this.value.trim();
+        h.n = raw === '' ? '' : (isNaN(parseInt(raw, 10)) ? h.n : raw);
+        render();
+        updateGlobalHint();
+      });
+      document.getElementById('globalN').addEventListener('change', function () {
+        const h = getActiveHierarchy();
+        h.n = this.value.trim();
+        render();
+        updateGlobalHint();
+      });
+      document.getElementById('sortBy').addEventListener('change', function () {
+        sortSiblings(getActiveHierarchy().children, getSortBy() === 'count');
+        render();
+      });
+
+      document.getElementById('btnAddRoot').addEventListener('click', () => {
+        getActiveHierarchy().children.unshift(createNode('', 1, []));
+        render();
+      });
+
+      document.getElementById('btnUniform').addEventListener('click', () => {
+        const children = getActiveHierarchy().children;
+        if (!children || children.length === 0) return;
+        applyUniformWeights(children);
+        render();
+      });
+
+      function cleanForExport(nodes) {
+        return nodes.map(n => ({
+          id: n.id,
+          name: n.name,
+          weight: n.weight,
+          children: (n.children && n.children.length) ? cleanForExport(n.children) : []
+        }));
+      }
+
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const h = getActiveHierarchy();
+        const payload = {
+          name: h.name,
+          n: h.n === '' || h.n == null ? null : (getGlobalN()),
+          tree: cleanForExport(h.children),
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (h.name || 'hierarchy').replace(/[^\w\u0400-\u04FF-]/g, '_') + '.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      function getGlobalTotalRows() {
+        const el = document.getElementById('globalTotalRows');
+        if (!el) return null;
+        const raw = (el.value || '').trim();
+        if (raw === '') return null;
+        const num = parseInt(raw, 10);
+        return isNaN(num) || num < 1 ? null : num;
+      }
+
+      function getProportion() {
+        const el = document.getElementById('proportionSlider');
+        return el ? parseFloat(el.value) || 0.5 : 0.5;
+      }
+
+      function computeNFromTotalAndProportion(total, k, proportion) {
+        if (k === 1) return [total];
+        if (k === 2) {
+          const p = proportion;
+          const N1 = Math.max(1, Math.round(Math.pow(total, p)));
+          const N2 = Math.max(1, Math.round(total / N1));
+          return [N1, N2];
+        }
+        const nEach = Math.max(1, Math.round(Math.pow(total, 1 / k)));
+        const ns = Array(k).fill(nEach);
+        let product = ns.reduce((a, b) => a * b, 1);
+        let idx = 0;
+        while (product < total && idx < k) {
+          ns[idx]++;
+          product = ns.reduce((a, b) => a * b, 1);
+          idx = (idx + 1) % k;
+        }
+        while (product > total && idx < k && ns[idx] > 1) {
+          ns[idx]--;
+          product = ns.reduce((a, b) => a * b, 1);
+          idx = (idx + 1) % k;
+        }
+        return ns;
+      }
+
+      function applyGlobalTotalToHierarchies() {
+        const total = getGlobalTotalRows();
+        const k = hierarchies.length;
+        if (total == null || k === 0) return;
+        const proportion = getProportion();
+        const ns = computeNFromTotalAndProportion(total, k, proportion);
+        hierarchies.forEach((h, i) => {
+          h.n = ns[i] != null ? String(ns[i]) : '';
+        });
+        syncNInput();
+        render();
+      }
+
+      function updateGlobalHint() {
+        const hintEl = document.getElementById('globalTotalHint');
+        if (!hintEl) return;
+        const ns = hierarchies.map(h => {
+          const raw = (h.n !== undefined && h.n !== null) ? String(h.n).trim() : '';
+          const n = parseInt(raw, 10);
+          return isNaN(n) || n < 0 ? 0 : n;
+        });
+        const product = ns.reduce((a, b) => a * b, 1);
+        if (ns.every(n => n > 0)) {
+          hintEl.textContent = 'Сейчас: ' + ns.join(' × ') + ' = ' + product + ' строк';
+        } else {
+          hintEl.textContent = 'Задайте N во вкладках или итого строк выше.';
+        }
+      }
+
+      function updateProportionVisibility() {
+        const row = document.getElementById('proportionRow');
+        const k = hierarchies.length;
+        if (row) row.style.display = k === 2 ? 'flex' : 'none';
+      }
+
+      function updateProportionLabel() {
+        const valEl = document.getElementById('proportionValue');
+        const p = getProportion();
+        if (valEl) valEl.textContent = Math.round(p * 100) + '% : ' + Math.round((1 - p) * 100) + '%';
+      }
+
+      function applyGlobalPayload(data) {
+        if (!data || !Array.isArray(data.hierarchies) || data.hierarchies.length === 0) return false;
+        hierarchies = data.hierarchies.map(function (item) {
+          var children = item.tree || item.children || [];
+          ensureIds(children);
+          return {
+            id: item.id || nextHierarchyId(),
+            name: item.name != null ? item.name : 'Новая иерархия',
+            n: item.n != null ? String(item.n) : '',
+            children: children
+          };
+        });
+        activeId = hierarchies[0].id;
+        var totalEl = document.getElementById('globalTotalRows');
+        if (totalEl && data.globalTotalRows != null) totalEl.value = String(data.globalTotalRows);
+        var proportionEl = document.getElementById('proportionSlider');
+        if (proportionEl && data.proportion != null && hierarchies.length === 2) {
+          proportionEl.value = String(Math.max(0.05, Math.min(0.95, data.proportion)));
+        }
+        updateProportionVisibility();
+        updateProportionLabel();
+        updateGlobalHint();
+        renderTabs();
+        syncNInput();
+        render();
+        return true;
+      }
+
+      function getMockLLMPayload(prompt) {
+        var hasStores = /магазин|регион|город|центр|юг|север|москва|сочи/i.test(prompt || '');
+        return {
+          globalTotalRows: 1000,
+          proportion: 0.5,
+          hierarchies: hasStores ? [
+            { id: 'h1', name: 'Товары', n: 32, tree: [
+              { id: 'n1', name: 'Еда', weight: 0.7, children: [
+                { id: 'n2', name: 'Мороженое', weight: 0.5, children: [] },
+                { id: 'n3', name: 'Напитки', weight: 0.5, children: [] }
+              ]},
+              { id: 'n4', name: 'Non-food', weight: 0.3, children: [
+                { id: 'n5', name: 'Пакеты', weight: 1, children: [] }
+              ]}
+            ]},
+            { id: 'h2', name: 'Магазины', n: 31, tree: [
+              { id: 'n6', name: 'Центр', weight: 0.5, children: [
+                { id: 'n7', name: 'Москва', weight: 0.5, children: [] },
+                { id: 'n8', name: 'Тверь', weight: 0.5, children: [] }
+              ]},
+              { id: 'n9', name: 'Юг', weight: 0.5, children: [
+                { id: 'n10', name: 'Сочи', weight: 0.5, children: [] },
+                { id: 'n11', name: 'Краснодар', weight: 0.5, children: [] }
+              ]}
+            ]}
+          ] : [
+            { id: 'h1', name: 'Категории', n: 50, tree: [
+              { id: 'n1', name: 'Группа A', weight: 0.6, children: [
+                { id: 'n2', name: 'Подгруппа 1', weight: 0.5, children: [] },
+                { id: 'n3', name: 'Подгруппа 2', weight: 0.5, children: [] }
+              ]},
+              { id: 'n4', name: 'Группа B', weight: 0.4, children: [
+                { id: 'n5', name: 'Подгруппа 3', weight: 1, children: [] }
+              ]}
+            ]}
+          ]
+        };
+      }
+
+      function mockLLM(prompt) {
+        return new Promise(function (resolve) {
+          var statusEl = document.getElementById('promptStatus');
+          if (statusEl) statusEl.textContent = 'Генерация (mock)…';
+          setTimeout(function () {
+            var payload = getMockLLMPayload(prompt);
+            if (statusEl) statusEl.textContent = 'Готово.';
+            resolve(payload);
+          }, 1500);
+        });
+      }
+
+      function getGlobalExportPayload() {
+        const total = getGlobalTotalRows();
+        return {
+          globalTotalRows: total != null ? total : null,
+          proportion: hierarchies.length === 2 ? getProportion() : null,
+          hierarchies: hierarchies.map(h => ({
+            id: h.id,
+            name: h.name,
+            n: h.n === '' || h.n == null ? null : (parseInt(String(h.n), 10) || null),
+            tree: cleanForExport(h.children)
+          })),
+          exportedAt: new Date().toISOString()
+        };
+      }
+
+      function globalExportDownload() {
+        const payload = getGlobalExportPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'hierarchies_all.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      function globalExportNewTab() {
+        const payload = getGlobalExportPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+
+      const exportDropdown = document.getElementById('exportDropdown');
+      const exportDropdownTrigger = document.getElementById('exportDropdownTrigger');
+      if (exportDropdown && exportDropdownTrigger) {
+        exportDropdownTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportDropdown.classList.toggle('open');
+        });
+        exportDropdown.querySelectorAll('.export-dropdown-menu [data-action]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (btn.dataset.action === 'download') globalExportDownload();
+            else if (btn.dataset.action === 'newtab') globalExportNewTab();
+            exportDropdown.classList.remove('open');
+          });
+        });
+        document.addEventListener('click', () => exportDropdown.classList.remove('open'));
+      }
+
+      const globalTotalRowsEl = document.getElementById('globalTotalRows');
+      if (globalTotalRowsEl) {
+        globalTotalRowsEl.addEventListener('input', () => {
+          applyGlobalTotalToHierarchies();
+          updateGlobalHint();
+        });
+        globalTotalRowsEl.addEventListener('change', () => {
+          applyGlobalTotalToHierarchies();
+          updateGlobalHint();
+        });
+      }
+      const proportionSliderEl = document.getElementById('proportionSlider');
+      if (proportionSliderEl) {
+        proportionSliderEl.addEventListener('input', () => {
+          updateProportionLabel();
+          applyGlobalTotalToHierarchies();
+          updateGlobalHint();
+        });
+      }
+
+      const fileInput = document.getElementById('fileInput');
+      document.getElementById('btnImport').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const f = fileInput.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const data = JSON.parse(r.result);
+            const h = getActiveHierarchy();
+            if (data.name != null) h.name = data.name;
+            if (data.n != null) h.n = String(data.n);
+            else h.n = '';
+            h.children = Array.isArray(data.tree) ? data.tree : (data.children || []);
+            if (h.children.length === 0) h.children = [createNode('Узел', 1, [])];
+            ensureIds(h.children);
+            syncNInput();
+            renderTabs();
+            render();
+          } catch (e) {
+            alert('Ошибка чтения файла: ' + e.message);
+          }
+        };
+        r.readAsText(f);
+        fileInput.value = '';
+      });
+
+      const fileInputAll = document.getElementById('fileInputAll');
+      document.getElementById('btnImportAll').addEventListener('click', () => fileInputAll && fileInputAll.click());
+      if (fileInputAll) {
+        fileInputAll.addEventListener('change', function () {
+          const f = fileInputAll.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = function () {
+            try {
+              const data = JSON.parse(r.result);
+              if (applyGlobalPayload(data)) {
+                // страница уже переконфигурирована
+              } else {
+                alert('В файле нет массива hierarchies. Используйте JSON из «Глобальный экспорт».');
+              }
+            } catch (e) {
+              alert('Ошибка чтения файла: ' + e.message);
+            }
+            fileInputAll.value = '';
+          };
+          r.readAsText(f);
+        });
+      }
+
+      const btnGenerateFromPrompt = document.getElementById('btnGenerateFromPrompt');
+      const promptStatusEl = document.getElementById('promptStatus');
+      if (btnGenerateFromPrompt) {
+        btnGenerateFromPrompt.addEventListener('click', function () {
+          var prompt = (document.getElementById('hierarchyPromptInput') || {}).value || '';
+          btnGenerateFromPrompt.disabled = true;
+          if (promptStatusEl) promptStatusEl.textContent = 'Генерация (mock)…';
+          mockLLM(prompt).then(function (payload) {
+            applyGlobalPayload(payload);
+            btnGenerateFromPrompt.disabled = false;
+            setTimeout(function () { if (promptStatusEl) promptStatusEl.textContent = ''; }, 2000);
+          });
+        });
+      }
+
+      (function initCollapsibles() {
+        var STORAGE_KEY = 'hierarchy_editor_collapsed';
+        function saveState(state) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        }
+        var state = {};
+        document.querySelectorAll('.collapsible').forEach(function (block) {
+          var key = block.dataset.block || block.id || ('block-' + Math.random().toString(36).slice(2));
+          block.dataset.block = key;
+          block.classList.add('collapsed');
+          var header = block.querySelector('.collapsible-header');
+          if (header) {
+            header.addEventListener('click', function () {
+              block.classList.toggle('collapsed');
+              state[key] = block.classList.contains('collapsed');
+              saveState(state);
+            });
+          }
+        });
+      })();
+
+      renderTabs();
+      syncNInput();
+      render();
+    })();
+  </script>
+</body>
+</html>

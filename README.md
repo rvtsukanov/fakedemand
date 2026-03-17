@@ -11,20 +11,37 @@ A Python library for generating synthetic demand data with various factors and s
 
 ## Installation
 
-### Development Installation (Recommended)
+### Factor Constructor (working environment)
 
-For development and testing, install the package in editable mode:
+To run the Factor Constructor web app (Flask UI, XLSX export, optional OpenAI):
 
 ```bash
-# Clone the repository
 git clone <repository-url>
 cd fakedemand
 
-# Install in development mode
-pip install -e .
+# Optional: use a virtualenv
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
-# Or use the provided script
-./install_dev.sh
+# One command: package + Flask, flask-cors, openpyxl, openai
+pip install -r requirements-constructor.txt
+
+# Start server
+python factor_constructor_server.py
+```
+
+Then open `http://127.0.0.1:5000/` or `factor_constructor.html` in the browser.
+
+E2E tests (Playwright): `pip install -e ".[e2e]"` then `playwright install chromium`, then run `python test_factor_constructor_ui.py` (server must be running).
+
+### Development Installation (library only)
+
+For development and testing of the library (no Flask/constructor):
+
+```bash
+git clone <repository-url>
+cd fakedemand
+pip install -e .
 ```
 
 ### Production Installation

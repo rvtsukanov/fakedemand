@@ -11,9 +11,11 @@ from .change_points import ChangePoints
 from .seasonality import Seasonality
 from .new_trend import NewTrend
 from .sales import Sales
-from .constant import Constant, Multiplier
+from .constant import Constant, Multiplier, Mock
 from .promo import Promo
 from .noise import Noise
+from .elasticity import Elasticity
+from .random_zero import RandomZero
 
 __all__ = [
     'OOS',
@@ -25,5 +27,8 @@ __all__ = [
     'Constant',
     'Multiplier',
     'Promo',
-    'Noise'
+    'Noise',
+    'Elasticity',
+    'Mock',
+    'RandomZero'
 ]

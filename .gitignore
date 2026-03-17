@@ -198,6 +198,11 @@ ehthumbs_vista.db
 # Dump file
 *.stackdump
 
+# Project-specific
+data/
+demo_*.png
+test_group_range_params.csv
+
 # Folder config file
 [Dd]esktop.ini
 

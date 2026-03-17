@@ -69,15 +69,15 @@ class Factor:
     def apply(self):
         '''Микс собственных значений и значений из build+transform'''
         self.validate_dependencies()
-        own_values = self.build_own_values()
+        self.own_values = self.build_own_values()
 
         # reduce? #wrong order?
         for transform in self.previous_plug_in_dependencies:
             if type(transform) in self.previous_plug_in_applier:
-                own_values = self.previous_plug_in_applier[type(transform)](transform.processed_values,
-                                                                            own_values)  # idk, mb do it better; invent reducer?
-        self.processed_values = own_values
-        return own_values
+                self.own_values = self.previous_plug_in_applier[type(transform)](transform.processed_values,
+                                                                            self.own_values)  # idk, mb do it better; invent reducer?
+        self.processed_values = self.own_values
+        return self.own_values
 
 
 class Sampler:

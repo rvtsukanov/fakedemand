@@ -113,3 +113,5 @@ The Noise factor inherits from the base `Factor` class and overrides the `apply(
 - [Factor System](fakedemand/core.py) - Understanding how factors work
 - [RowSet Documentation](ROWSET_README.md) - Using RowSet for batch generation
 - [Examples](examples/) - More usage examples
+
+
