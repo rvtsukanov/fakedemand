@@ -1671,6 +1671,169 @@
     .ml-empty-state .ml-empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
     .btn-lg { padding: 10px 24px; font-size: 14px; }
 
+    /* ——— Column Configuration (new) ——— */
+    .cc-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .cc-header-right { display: flex; align-items: center; gap: 16px; }
+    .cc-target-row { display: flex; align-items: center; gap: 8px; }
+    .cc-target-label { font-size: 12px; color: var(--textMuted); font-weight: 600; white-space: nowrap; }
+    #dsTargetSel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 5px 10px; font-size: 12px; min-width: 180px;
+    }
+    .cc-view-toggle { display: flex; gap: 2px; background: var(--surface2); border-radius: 4px; padding: 2px; }
+    .cc-view-btn {
+      background: none; border: none; color: var(--textMuted); cursor: pointer;
+      padding: 3px 8px; border-radius: 3px; font-size: 14px; transition: all .15s;
+    }
+    .cc-view-btn.active { background: var(--accent); color: #fff; }
+    .cc-view-btn:hover:not(.active) { color: var(--text); }
+
+    .cc-container { min-height: 40px; }
+
+    /* List view */
+    .cc-list { display: flex; flex-direction: column; gap: 4px; }
+    .cc-list-item {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      cursor: pointer; user-select: none;
+    }
+    .cc-list-item:hover { background: rgba(124,110,246,0.03); }
+    .cc-list-item.active { border-color: var(--accent); }
+    .cc-list-item.active:hover { background: rgba(124,110,246,0.06); }
+    .cc-list-item.inactive { opacity: 0.5; border-style: dashed; }
+    .cc-list-item.is-target { border-color: #e8c237; background: rgba(232,194,55,0.06); }
+    .cc-list-item.is-target:hover { background: rgba(232,194,55,0.10); }
+
+    .cc-col-name { font-size: 12px; font-weight: 600; color: var(--text); min-width: 100px; }
+    .cc-col-name .cc-lambda-badge { font-size: 9px; color: var(--accent); font-weight: 400; margin-left: 4px; }
+    .cc-col-name .cc-cal-badge { font-size: 9px; color: #4caf82; font-weight: 400; margin-left: 4px; }
+    .cc-col-name .cc-derived-badge { font-size: 9px; color: #6ec0ff; font-weight: 400; margin-left: 4px; }
+
+    .cc-role-badge {
+      font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+      cursor: pointer; transition: all .15s; text-transform: uppercase; letter-spacing: .4px;
+    }
+    .cc-role-badge.role-target { background: rgba(232,194,55,0.2); color: #e8c237; }
+    .cc-role-badge.role-feature { background: rgba(124,110,246,0.15); color: var(--accent); }
+    .cc-role-badge.role-excluded { background: rgba(144,144,160,0.15); color: var(--textMuted); }
+
+    .cc-type-badge {
+      font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
+      letter-spacing: .3px;
+    }
+    .cc-type-badge.t-flt { background: rgba(160,140,255,0.15); color: #b0a0ff; }
+    .cc-type-badge.t-int { background: rgba(110,190,255,0.15); color: #6ec0ff; }
+    .cc-type-badge.t-cat { background: rgba(255,170,51,0.15); color: #ffaa33; }
+    .cc-type-badge.t-datetime { background: rgba(144,144,160,0.15); color: var(--textMuted); }
+
+    .cc-time-sel {
+      display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
+      font-size: 10px; margin-left: 4px; flex-shrink: 0;
+    }
+    .cc-time-sel-btn {
+      padding: 2px 7px; cursor: pointer; background: var(--surface2); color: var(--textMuted);
+      border: none; border-right: 1px solid var(--border); transition: all .15s; font-size: 10px;
+      font-family: inherit; line-height: 1.3;
+    }
+    .cc-time-sel-btn:last-child { border-right: none; }
+    .cc-time-sel-btn:hover { background: var(--surface); }
+    .cc-time-sel-btn.active-t { background: var(--accent); color: #fff; }
+    .cc-time-sel-btn.active-th { background: #3cd28c; color: #111; }
+    .cc-time-sel-btn.active-both { background: linear-gradient(90deg, var(--accent) 50%, #3cd28c 50%); color: #fff; }
+
+    .cc-chevron {
+      background: none; border: none; color: var(--textMuted); cursor: pointer;
+      font-size: 12px; padding: 2px 6px; margin-left: auto; opacity: 0.5;
+      transition: opacity .15s;
+    }
+    .cc-chevron:hover { opacity: 1; color: var(--accent); }
+    .cc-list-item.show-detail .cc-chevron { transform: rotate(180deg); }
+    .cc-detail-row {
+      display: none; gap: 8px; align-items: center; font-size: 11px;
+      width: 100%; padding-top: 6px; border-top: 1px solid var(--border); margin-top: 2px;
+    }
+    .cc-list-item.show-detail .cc-detail-row { display: flex; }
+    .cc-detail-row select {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+      color: var(--text); padding: 2px 4px; font-size: 11px; width: 72px;
+    }
+    .cc-detail-row label { color: var(--textMuted); font-size: 10px; }
+    .cc-detail-row .cc-edit-btn, .cc-detail-row .cc-del-btn {
+      background: none; border: none; cursor: pointer; font-size: 12px; padding: 2px 4px;
+      border-radius: 3px; color: var(--textMuted); transition: color .12s;
+    }
+    .cc-detail-row .cc-edit-btn:hover { color: var(--accent); }
+    .cc-detail-row .cc-del-btn:hover { color: var(--danger); }
+
+    /* Grid view */
+    .cc-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cc-grid-card {
+      width: 150px; padding: 10px 12px; background: var(--surface);
+      border: 2px solid var(--border); border-radius: 8px;
+      cursor: pointer; transition: all .15s; text-align: center; user-select: none;
+    }
+    .cc-grid-card:hover { border-color: var(--accent); }
+    .cc-grid-card.active { border-color: var(--accent); }
+    .cc-grid-card.inactive { opacity: 0.5; border-style: dashed; }
+    .cc-grid-card.is-target { border-color: #e8c237; background: rgba(232,194,55,0.06); }
+    .cc-grid-card .cc-col-name { font-size: 11px; margin-bottom: 4px; min-width: 0; }
+    .cc-grid-card .cc-badges { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+
+    .cc-section-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+      color: var(--textMuted); margin: 12px 0 6px; opacity: .7;
+    }
+    .cc-section-label:first-child { margin-top: 0; }
+
+    .cc-add-row { margin-top: 8px; }
+
+    /* ——— Horizon Diagram ——— */
+    .hz-diagram-wrap {
+      margin-top: 12px; padding: 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; overflow-x: auto;
+    }
+    .hz-diagram-wrap svg { display: block; }
+    .hz-diagram-wrap text { font-family: 'SF Mono', 'Fira Code', monospace; }
+
+    /* ——— Metric Cards ——— */
+    .metric-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+    .metric-card {
+      flex: 1; min-width: 160px; max-width: 220px; padding: 12px 14px;
+      background: var(--surface); border: 2px solid var(--border); border-radius: 8px;
+      cursor: pointer; transition: all .2s; user-select: none;
+    }
+    .metric-card:hover { border-color: var(--accent); background: rgba(124,110,246,0.05); }
+    .metric-card.selected { border-color: #5dce8a; background: rgba(93,206,138,0.08); }
+    .metric-card-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .metric-card-formula {
+      font-size: 16px; color: var(--textMuted); font-family: 'Times New Roman', 'DejaVu Serif', Georgia, serif;
+      line-height: 1.9; letter-spacing: .2px; margin-top: 8px;
+    }
+    .m-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; }
+    .m-frac-num { border-bottom: 1px solid var(--textMuted); padding: 0 4px 2px; font-size: 14px; line-height: 1.2; }
+    .m-frac-den { padding: 2px 4px 0; font-size: 14px; line-height: 1.2; }
+    .m-sqrt { position: relative; padding-left: 12px; display: inline-block; border-top: 1.5px solid var(--textMuted); margin-left: 4px; }
+    .m-sqrt::before { content: '√'; position: absolute; left: -3px; top: -6px; font-size: 20px; }
+    .m-sum { font-size: 20px; vertical-align: middle; margin: 0 1px; }
+    .m-sub { font-size: 11px; vertical-align: sub; }
+    .m-sup { font-size: 11px; vertical-align: super; }
+    .metric-card.is-loss { border-color: #e8c237; background: rgba(232,194,55,0.10); }
+    .metric-card .mc-loss-badge {
+      display: none; font-size: 9px; font-weight: 700; color: #e8c237; text-transform: uppercase;
+      letter-spacing: .5px; margin-top: 6px;
+    }
+    .metric-card.is-loss .mc-loss-badge { display: block; }
+    .add-card {
+      border-style: dashed !important; display: flex; align-items: center; justify-content: center;
+      color: var(--textMuted); font-size: 12px; font-weight: 500; min-height: 60px; gap: 6px;
+      opacity: 0.7;
+    }
+    .add-card:hover { opacity: 1; border-color: var(--accent) !important; color: var(--accent); }
+    .add-card .add-card-plus { font-size: 18px; font-weight: 300; }
+
     /* ——— Runs tab ——— */
     #screenRuns { padding: 20px; overflow-y: auto; flex-direction: column; }
     .runs-body { max-width: 1400px; width: 100%; }
@@ -2097,7 +2260,7 @@
       <button type="button" class="menu-item active" data-screen="factors" title="Factor bank, chart & pipeline">Factors</button>
       <button type="button" class="menu-item" data-screen="hier" title="Hierarchy editor">Hier</button>
       <button type="button" class="menu-item" data-screen="groups" title="Groups">Groups</button>
-      <button type="button" class="menu-item" data-screen="export" title="Export">Export</button>
+      <button type="button" class="menu-item" data-screen="export" title="Export" style="display:none">Export</button>
       <button type="button" class="menu-item" data-screen="training" title="Configure & train ML models">Training</button>
       <button type="button" class="menu-item" data-screen="runs" title="Training runs & logs">Runs</button>
       <button type="button" class="menu-item" data-screen="evaluation" title="Evaluate models on test data">Eval</button>
@@ -2407,37 +2570,27 @@
             <div class="ds-val-segments-list" id="dsValSegList"></div>
           </section>
 
-          <!-- 2. Column configuration -->
-          <section class="ds-section">
-            <h2 class="ds-section-title">Column Configuration</h2>
-            <div class="ds-col-config-wrap">
-              <table class="ds-col-config-table" id="dsColConfigTable">
-                <thead id="dsColConfigThead"></thead>
-                <tbody id="dsColConfigTbody"></tbody>
-              </table>
+          <!-- 2. Column Configuration (unified: dataset cols + calendar + lambda templates) -->
+          <section class="ds-section" id="ccSection">
+            <div class="cc-header">
+              <h2 class="ds-section-title" style="margin-bottom:0">Column Configuration</h2>
+              <div class="cc-header-right">
+                <div class="cc-target-row">
+                  <label class="cc-target-label">Target (y)</label>
+                  <select id="dsTargetSel"><option value="">— select target —</option></select>
+                </div>
+                <div class="cc-view-toggle" id="ccViewToggle">
+                  <button type="button" class="cc-view-btn active" data-view="list" title="List view">☰</button>
+                  <button type="button" class="cc-view-btn" data-view="grid" title="Grid view">⊞</button>
+                </div>
+              </div>
             </div>
-            <div class="ds-encoding-section" id="dsEncodingSection">
-              <h3 class="ds-section-title" style="margin-top:14px;font-size:13px;">Encoding Mapping (demo data)</h3>
-              <div class="ds-encoding-cards" id="dsEncodingCards"></div>
-            </div>
-          </section>
-
-          <!-- 2b. Calendar / Online Features -->
-          <section class="ds-section">
-            <h2 class="ds-section-title">Calendar Features <span class="ds-section-badge">online — no leakage</span></h2>
-            <p class="ds-cal-hint">These features are derived from the <em>date</em> column and are safe to use even for future forecast horizons (no look-ahead).</p>
-            <div class="ds-cal-checks" id="dsCalChecks">
-              <label class="ds-cal-item"><input type="checkbox" value="day_of_week" checked> Day of week</label>
-              <label class="ds-cal-item"><input type="checkbox" value="day_of_month"> Day of month</label>
-              <label class="ds-cal-item"><input type="checkbox" value="month" checked> Month</label>
-              <label class="ds-cal-item"><input type="checkbox" value="week_of_year"> Week of year</label>
-              <label class="ds-cal-item"><input type="checkbox" value="quarter"> Quarter</label>
-              <label class="ds-cal-item"><input type="checkbox" value="is_weekend" checked> Is weekend</label>
-              <label class="ds-cal-item"><input type="checkbox" value="year"> Year</label>
+            <div class="cc-container" id="ccContainer">
+              <!-- Rendered by JS: list or grid of column cards -->
             </div>
           </section>
 
-          <!-- 2c. Forecast Horizon -->
+          <!-- 3. Forecast Horizon + Interactive Diagram -->
           <section class="ds-section" id="dsHorizonSec">
             <h2 class="ds-section-title">Forecast Horizon</h2>
             <div class="ds-horizon-row">
@@ -2451,53 +2604,46 @@
             <div class="ml-horizon-ticks" style="margin-left:0">
               <span>1</span><span>13</span><span>26</span><span>39</span><span>52</span>
             </div>
-            <p class="ds-cal-hint" style="margin-top:8px">
-              N=1: стандартный прогноз на один шаг. N&gt;1: датасет расширяется — target сдвигается на h шагов вперёд. Отметьте признаки 📅, чтобы использовать значения на дату прогноза.
-            </p>
-          </section>
-
-          <!-- 2d. Target & Features -->
-          <section class="ds-section" id="dsFeatsSec">
-            <h2 class="ds-section-title">Target &amp; Features</h2>
-            <div class="ds-target-row">
-              <label class="ds-target-label">Target (y)</label>
-              <select id="dsTargetSel"><option value="">— выберите целевую переменную —</option></select>
-            </div>
-            <div class="ds-feat-summary" id="dsFeatSummary">
-              <p class="ds-cal-hint">Выберите целевую переменную выше — остальные активные колонки станут признаками</p>
+            <div class="hz-diagram-wrap" id="hzDiagramWrap">
+              <!-- Interactive SVG rendered by JS -->
             </div>
           </section>
 
-          <!-- 3. Preview table -->
+          <!-- 4. Model selection -->
+          <section class="ml-section" id="mlModelSec">
+            <h2 class="ml-section-title">Model</h2>
+            <div class="ml-model-cards" id="mlModelCards"></div>
+            <div class="ml-params-area" id="mlParamsArea"></div>
+          </section>
+
+          <!-- 5. Metrics (cards: click = eval, double-click = loss) -->
+          <section class="ml-section" id="mlMetricsSec">
+            <h2 class="ml-section-title">Metrics</h2>
+            <p class="ml-metrics-hint" style="font-size:11px;color:var(--textMuted);margin:0 0 10px">Click — add to evaluation <span style="color:#5dce8a">(green)</span>. Click again — set as loss <span style="color:#e8c237">(yellow)</span>. Third click — deselect.</p>
+            <div class="metric-cards" id="metricCards">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+
+          <!-- 6. Preview (final dataset, 1 row) -->
           <section class="ds-section">
-            <h2 class="ds-section-title">Preview</h2>
-            <div class="ds-preview-controls">
-              <input type="text" placeholder="Filter by value…" id="dsFilterInput">
-              <select id="dsSortCol"><option value="">Sort by…</option></select>
-              <select id="dsSortDir"><option value="asc">↑ Asc</option><option value="desc">↓ Desc</option></select>
-            </div>
-            <div class="ds-table-wrap">
+            <h2 class="ds-section-title">Preview <span style="font-size:11px;color:var(--textMuted);font-weight:400">(1 ID, all dates, after all transforms)</span></h2>
+            <div class="ds-table-wrap" style="max-height:320px;overflow:auto">
               <table class="ds-preview-table" id="dsPreviewTable">
-                <thead id="dsPreviewThead"></thead>
+                <thead id="dsPreviewThead" style="position:sticky;top:0;z-index:1"></thead>
                 <tbody id="dsPreviewTbody"></tbody>
               </table>
             </div>
           </section>
 
-          <!-- 4. Generate + Memory indicator -->
+          <!-- 7. Generate & Train + Export -->
           <section class="ds-section">
+            <p class="ml-error" id="mlError"></p>
             <div class="ds-generate-section">
               <div class="ds-generate-controls">
-                <select id="dsGenerateMode">
-                  <option value="disk">Save to disk</option>
-                  <option value="memory">Load to memory</option>
-                </select>
-                <select id="dsGenerateFormat">
-                  <option value="csv">CSV</option>
-                  <option value="xlsx">XLSX</option>
-                </select>
-                <button type="button" class="btn btn-primary" id="dsGenerateBtn">Generate Dataset</button>
-                <button type="button" class="btn btn-accent" id="dsLoadMemBtn">⚡ Generate &amp; Load to Memory</button>
+                <button type="button" class="btn btn-primary btn-lg" id="mlTrainBtn">⚡ Generate &amp; Train</button>
+                <button type="button" class="btn btn-secondary" id="exportCsvBtn">📥 Download CSV</button>
+                <button type="button" class="btn btn-secondary" id="exportXlsxBtn">📥 Download XLSX</button>
               </div>
               <div class="ds-memory-indicator" id="dsMemoryIndicator">
                 <span class="ds-mem-label">RAM</span>
@@ -2505,70 +2651,7 @@
                 <span class="ds-mem-text" id="dsMemText">—</span>
               </div>
             </div>
-            <div class="ds-generate-status" id="dsGenerateStatus"></div>
-          </section>
-
-          <!-- ═══ ML Configuration (merged from Models tab) ═══ -->
-          <p class="ml-error" id="mlError"></p>
-
-          <!-- Target & Features -->
-          <section class="ml-section" id="mlColsSec">
-            <h2 class="ml-section-title">Target & Features</h2>
-            <p class="ml-feat-hint" style="margin-bottom:8px">Generate &amp; load dataset to memory first, then select target below.</p>
-            <div class="ml-cols-row">
-              <div class="ml-col-group">
-                <label class="ml-label">Target (y)</label>
-                <select id="mlTargetSel"><option value="">— generate dataset first —</option></select>
-              </div>
-            </div>
-            <div class="ml-feat-summary" id="mlFeatSummary"></div>
-          </section>
-
-          <!-- Model selection -->
-          <section class="ml-section" id="mlModelSec">
-            <h2 class="ml-section-title">Model</h2>
-            <div class="ml-model-cards" id="mlModelCards"></div>
-            <div class="ml-params-area" id="mlParamsArea"></div>
-          </section>
-
-          <!-- Loss & Metrics -->
-          <section class="ml-section" id="mlLmSec">
-            <h2 class="ml-section-title">Loss & Metrics</h2>
-            <div class="ml-lm-row">
-              <div class="ml-lm-group">
-                <label class="ml-label">Loss function</label>
-                <select id="mlLossSel"></select>
-              </div>
-              <div class="ml-lm-group">
-                <label class="ml-label">Evaluation metrics</label>
-                <div class="ml-metrics-checks" id="mlMetricsChecks"></div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Forecast Horizon -->
-          <section class="ml-section" id="mlHorizonSec">
-            <h2 class="ml-section-title">Forecast Horizon</h2>
-            <div class="ml-horizon-row">
-              <label class="ml-label" style="white-space:nowrap">Steps ahead (N)</label>
-              <div class="ml-horizon-slider-wrap">
-                <input type="range" id="mlHorizonSlider" min="1" max="52" value="1" step="1">
-                <input type="number" id="mlForecastHorizon" value="1" min="1" max="365" step="1">
-              </div>
-              <span class="ml-horizon-hint" id="mlHorizonHint"></span>
-            </div>
-            <div class="ml-horizon-ticks" id="mlHorizonTicks">
-              <span>1</span><span>13</span><span>26</span><span>39</span><span>52</span>
-            </div>
-            <p class="ml-feat-hint" style="margin-top:8px">
-              N=1: standard one-step forecast. N&gt;1: dataset expanded with <code>horizon=1…N</code> as feature, target shifted by h steps. At prediction, the model outputs N values from the cutoff date.
-            </p>
-          </section>
-
-          <!-- Train -->
-          <section class="ml-section" id="mlTrainSec">
-            <div class="ml-train-row">
-              <button type="button" class="btn btn-primary btn-lg" id="mlTrainBtn">⚡ Generate &amp; Train</button>
+            <div class="ds-generate-status" id="dsGenerateStatus">
               <span class="ml-train-status" id="mlTrainStatus"></span>
             </div>
           </section>
@@ -4335,18 +4418,6 @@
         const splitInfo = document.getElementById('dsSplitInfo');
         const valRandomParams = document.getElementById('dsValRandomParams');
         const valSegList      = document.getElementById('dsValSegList');
-        const colThead  = document.getElementById('dsColConfigThead');
-        const colTbody  = document.getElementById('dsColConfigTbody');
-        const encodingCards = document.getElementById('dsEncodingCards');
-        const prevThead = document.getElementById('dsPreviewThead');
-        const prevTbody = document.getElementById('dsPreviewTbody');
-        const filterInp = document.getElementById('dsFilterInput');
-        const sortColSel = document.getElementById('dsSortCol');
-        const sortDirSel = document.getElementById('dsSortDir');
-        const genModeEl  = document.getElementById('dsGenerateMode');
-        const genFmtEl   = document.getElementById('dsGenerateFormat');
-        const genBtn     = document.getElementById('dsGenerateBtn');
-        const statusEl   = document.getElementById('dsGenerateStatus');
         const memFill    = document.getElementById('dsMemBarFill');
         const memText    = document.getElementById('dsMemText');
         const derivedModal = document.getElementById('dsDerivedModal');
@@ -4354,7 +4425,6 @@
         const dsHorizonInput  = document.getElementById('dsForecastHorizon');
         const dsHorizonHint   = document.getElementById('dsHorizonHint');
         const dsTargetSel     = document.getElementById('dsTargetSel');
-        const dsFeatSummary   = document.getElementById('dsFeatSummary');
 
         if (!track) return;
 
@@ -4370,7 +4440,7 @@
         let valMode = 'sequential';
         let valSegments = [];       // [{startIdx, endIdx}] for random mode
         let memTimer = null;
-        let dsFutureSafe = new Set();
+        let dsTimeAvail = {};  // {colName: 't'|'th'|'both'}, default 't'
 
         // ——— Horizon slider (Dataset tab) ———
         function dsUpdateSliderFill(val) {
@@ -4404,7 +4474,7 @@
             horizon: getDsHorizon(),
             target: getDsTarget(),
             features: getDsFeatures(),
-            futureSafe: [...dsFutureSafe],
+            timeAvail: {...dsTimeAvail},
           };
         }
 
@@ -4412,14 +4482,16 @@
           dsHorizonSlider.addEventListener('input', function() {
             dsHorizonInput.value = dsHorizonSlider.value;
             dsUpdateSliderFill(parseInt(dsHorizonSlider.value, 10));
-            renderDsFeatSummary();
+            renderHorizonDiagram();
+            renderColumnConfig();
             exposeTabState();
           });
           dsHorizonInput.addEventListener('input', function() {
             const v = Math.max(1, parseInt(dsHorizonInput.value, 10) || 1);
             if (v <= 52) dsHorizonSlider.value = v;
             dsUpdateSliderFill(v);
-            renderDsFeatSummary();
+            renderHorizonDiagram();
+            renderColumnConfig();
             exposeTabState();
           });
           dsUpdateSliderFill(1);
@@ -4437,103 +4509,23 @@
             return castType !== 'str' && castType !== 'datetime';
           });
           const prev = dsTargetSel.value;
-          dsTargetSel.innerHTML = '<option value="">— выберите целевую переменную —</option>' +
+          dsTargetSel.innerHTML = '<option value="">— select target —</option>' +
             numCols.map(c => `<option value="${c.name}"${c.name === prev ? ' selected' : ''}>${c.name}</option>`).join('');
-          renderDsFeatSummary();
           exposeTabState();
         }
 
         if (dsTargetSel) {
           dsTargetSel.addEventListener('change', function() {
-            dsFutureSafe.clear();
-            renderDsFeatSummary();
-            renderPreview();
+            dsTimeAvail = {};
+            // Sync role state from target selector
+            const target = dsTargetSel.value;
+            Object.keys(colRoles).forEach(k => { if (colRoles[k] === 'target') colRoles[k] = 'feature'; });
+            if (target) { colRoles[target] = 'target'; selectedCols.add(target); }
+            renderColumnConfig();
+            refreshPreview();
             exposeTabState();
           });
         }
-
-        function dsFeatTypeBadge(colName) {
-          const col = columns.find(c => c.name === colName);
-          const cfg = columnConfig[colName];
-          const castType = cfg ? cfg.dtype : (col ? col.dtype : '');
-          if (castType === 'str') return '<span class="ml-type-badge t-cat">cat</span>';
-          if (castType === 'float' || (castType === '' && col && col.dtype && col.dtype.includes('float')))
-            return '<span class="ml-type-badge t-flt">float</span>';
-          return '<span class="ml-type-badge t-int">int</span>';
-        }
-
-        function renderDsFeatSummary() {
-          if (!dsFeatSummary) return;
-          const target = getDsTarget();
-          if (!target) {
-            dsFeatSummary.innerHTML = '<p class="ds-cal-hint">Выберите целевую переменную выше — остальные активные колонки станут признаками</p>';
-            if (dsHorizonHint) dsHorizonHint.textContent = '';
-            return;
-          }
-          const horizon = getDsHorizon();
-          const features = getDsFeatures();
-          const showToggle = horizon > 1;
-
-          if (dsHorizonHint) {
-            dsHorizonHint.textContent = horizon > 1
-              ? `target сдвигается на ${horizon} шагов вперёд`
-              : '';
-          }
-
-          if (features.length === 0) {
-            dsFeatSummary.innerHTML = '<p class="ds-cal-hint">Нет активных признаков — выберите колонки в Column Configuration</p>';
-            return;
-          }
-
-          const datasetTags = features.map(name => {
-            const isFuture = dsFutureSafe.has(name) && showToggle;
-            const isCat = (function() {
-              const cfg = columnConfig[name];
-              const col = columns.find(c => c.name === name);
-              const ct = cfg ? cfg.dtype : (col ? col.dtype : '');
-              return ct === 'str';
-            })();
-            const cls = 'ds-feat-tag' + (isCat ? ' cat' : '') + (showToggle ? ' toggleable' : '') + (isFuture ? ' future-safe' : '');
-            const icon = showToggle
-              ? `<span class="ds-feat-future-icon" title="${isFuture ? 'Значение на дату прогноза t+h' : 'Значение на дату origin t'}">📅</span>`
-              : '';
-            const toggle = showToggle
-              ? ` onclick="(function(){var s=window.__dsFutureSafe;if(s.has('${name}')){s.delete('${name}')}else{s.add('${name}')};window.__dsRenderFeatSummary&&window.__dsRenderFeatSummary()})()"`
-              : '';
-            return `<span class="${cls}" title="${name}"${toggle}>${name}${dsFeatTypeBadge(name)}${icon}</span>`;
-          }).join('');
-
-          let autoTags = '';
-          if (horizon > 1) {
-            autoTags = '<span class="ds-feat-tag auto-add" title="Integer 1…N, добавляется при расширении датасета">horizon<span class="ml-type-badge t-int">int</span></span>';
-          }
-
-          const numDs = features.filter(name => {
-            const cfg = columnConfig[name];
-            const col = columns.find(c => c.name === name);
-            const ct = cfg ? cfg.dtype : (col ? col.dtype : '');
-            return ct !== 'str';
-          }).length;
-          const catDs = features.length - numDs;
-          const totalInModel = features.length + (horizon > 1 ? 1 : 0);
-
-          const titleHtml = `<div class="ds-feat-summary-title">Признаков в модели: <strong>${totalInModel}</strong>`
-            + (catDs > 0 ? ` &nbsp;<span style="font-size:10px;font-weight:400;color:var(--textMuted)">(${catDs} категориальных → label-encoded)</span>` : '')
-            + '</div>';
-
-          const dsSection = `<div class="ds-feat-section"><div class="ds-feat-section-lbl">Из датасета (${features.length})</div><div class="ds-feat-tags">${datasetTags}</div></div>`;
-          const autoSection = autoTags ? `<div class="ds-feat-section"><div class="ds-feat-section-lbl">Авто-добавляемые</div><div class="ds-feat-tags">${autoTags}</div></div>` : '';
-
-          const hintHtml = showToggle
-            ? '<p class="ds-feat-future-hint">Кликните на признак, чтобы переключить 📅 — значение будет взято из <strong>даты прогноза t+h</strong> (актуально для промо-флагов, calendar marks и т.д.).</p>'
-            : '';
-
-          dsFeatSummary.innerHTML = titleHtml + dsSection + autoSection + hintHtml;
-          exposeTabState();
-        }
-
-        window.__dsFutureSafe = dsFutureSafe;
-        window.__dsRenderFeatSummary = function() { renderDsFeatSummary(); exposeTabState(); };
 
         function getDatasetState() {
           const payload = {};
@@ -4742,207 +4734,313 @@
         }
 
         // ——— Column config ———
-        function renderColumnConfig() {
-          colThead.innerHTML = '';
-          colTbody.innerHTML = '';
-          const allCols = [...columns, ...derivedColumns.map(d => ({name: d.name, dtype: d.dtype || 'float'}))];
-          if (!allCols.length) return;
+        const CALENDAR_TEMPLATES = [
+          {name:'day_of_week',  dtype:'int', expr:"df['date'].dt.dayofweek"},
+          {name:'month',        dtype:'int', expr:"df['date'].dt.month"},
+          {name:'day_of_month', dtype:'int', expr:"df['date'].dt.day"},
+          {name:'week_of_year', dtype:'int', expr:"df['date'].dt.isocalendar().week.astype(int)"},
+          {name:'quarter',      dtype:'int', expr:"df['date'].dt.quarter"},
+          {name:'is_weekend',   dtype:'int', expr:"(df['date'].dt.dayofweek >= 5).astype(int)"},
+          {name:'year',         dtype:'int', expr:"df['date'].dt.year"},
+        ];
+        const LAMBDA_TEMPLATES = [
+          {name:'lag_1',          dtype:'float', expr:"df['__TARGET__'].shift(1)"},
+          {name:'lag_7',          dtype:'float', expr:"df['__TARGET__'].shift(7)"},
+          {name:'lag_14',         dtype:'float', expr:"df['__TARGET__'].shift(14)"},
+          {name:'rolling_mean_7', dtype:'float', expr:"df['__TARGET__'].rolling(7).mean()"},
+          {name:'rolling_mean_14',dtype:'float', expr:"df['__TARGET__'].rolling(14).mean()"},
+          {name:'rolling_std_7',  dtype:'float', expr:"df['__TARGET__'].rolling(7).std()"},
+          {name:'diff_1',         dtype:'float', expr:"df['__TARGET__'].diff(1)"},
+          {name:'pct_change_1',   dtype:'float', expr:"df['__TARGET__'].pct_change(1)"},
+        ];
 
-          // Header row: column names (clickable for selection)
-          const trHead = document.createElement('tr');
-          const thLabel = document.createElement('th');
-          thLabel.className = 'ds-row-label';
-          thLabel.textContent = 'Column';
-          trHead.appendChild(thLabel);
-          allCols.forEach((col, colIdx) => {
-            const th = document.createElement('th');
-            const isDerived = colIdx >= columns.length;
-            const derivedIdx = isDerived ? colIdx - columns.length : -1;
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = col.name;
-            nameSpan.style.cursor = 'pointer';
-            nameSpan.addEventListener('click', () => {
-              if (selectedCols.has(col.name)) selectedCols.delete(col.name);
-              else selectedCols.add(col.name);
-              th.classList.toggle('selected');
-              delete _labelMaps[col.name];
-              renderDsFeatSummary();
-              renderPreview();
-            });
-            th.appendChild(nameSpan);
-            if (isDerived) {
-              const badge = document.createElement('span');
-              badge.className = 'ds-col-derived-badge';
-              badge.textContent = 'λ derived';
-              th.appendChild(badge);
-              const actions = document.createElement('div');
-              actions.className = 'ds-col-actions';
-              const editBtn = document.createElement('button');
-              editBtn.className = 'ds-col-edit';
-              editBtn.textContent = '✎';
-              editBtn.title = 'Edit expression';
-              editBtn.addEventListener('click', (e) => { e.stopPropagation(); openEditDerived(derivedIdx); });
-              const delBtn = document.createElement('button');
-              delBtn.className = 'ds-col-del';
-              delBtn.textContent = '✕';
-              delBtn.title = 'Remove column';
-              delBtn.addEventListener('click', (e) => { e.stopPropagation(); removeDerived(derivedIdx); });
-              actions.appendChild(editBtn);
-              actions.appendChild(delBtn);
-              th.appendChild(actions);
-            }
-            if (selectedCols.has(col.name)) th.classList.add('selected');
-            trHead.appendChild(th);
-          });
-          // "+" button
-          const thAdd = document.createElement('th');
-          thAdd.className = 'ds-col-add-btn';
-          thAdd.textContent = '+';
-          thAdd.title = 'Add derived column';
-          thAdd.addEventListener('click', openDerivedModal);
-          trHead.appendChild(thAdd);
-          colThead.appendChild(trHead);
+        let ccView = 'list';        // 'list' | 'grid'
+        let colRoles = {};           // {colName: 'target'|'feature'|'excluded'}
+        const ccContainer = document.getElementById('ccContainer');
+        const ccViewToggle = document.getElementById('ccViewToggle');
+        const metricCardsEl = document.getElementById('metricCards');
+        const lossSel = document.getElementById('mlLossSel');
+        const modelCardsEl = document.getElementById('mlModelCards');
+        const paramsArea = document.getElementById('mlParamsArea');
+        const mlErrorEl = document.getElementById('mlError');
+        const trainBtn = document.getElementById('mlTrainBtn');
+        const trainStatus = document.getElementById('mlTrainStatus');
+        const hzDiagramWrap = document.getElementById('hzDiagramWrap');
+        const prevThead2 = document.getElementById('dsPreviewThead');
+        const prevTbody2 = document.getElementById('dsPreviewTbody');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const exportXlsxBtn = document.getElementById('exportXlsxBtn');
 
-          // Dtype row
-          const trDtype = document.createElement('tr');
-          const tdDtypeLabel = document.createElement('td');
-          tdDtypeLabel.className = 'ds-row-label';
-          tdDtypeLabel.textContent = 'Cast type';
-          trDtype.appendChild(tdDtypeLabel);
-          allCols.forEach(col => {
-            const td = document.createElement('td');
-            const sel = document.createElement('select');
-            ['int','float','str','datetime'].forEach(t => {
-              const o = document.createElement('option');
-              o.value = t; o.textContent = t;
-              if (t === (columnConfig[col.name]?.dtype || col.dtype)) o.selected = true;
-              sel.appendChild(o);
-            });
-            sel.addEventListener('change', () => {
-              if (!columnConfig[col.name]) columnConfig[col.name] = {};
-              columnConfig[col.name].dtype = sel.value;
-              renderDsTargetOptions();
-              renderPreview();
-            });
-            td.appendChild(sel);
-            trDtype.appendChild(td);
-          });
-          trDtype.appendChild(document.createElement('td'));
-          colTbody.appendChild(trDtype);
+        var mlRegistry = null;
+        var mlDatasets = [];
+        var currentDs = null;
+        var selectedModel = null;
+        var selectedMetrics = new Set(['mse', 'mae', 'r2']);
+        var selectedLoss = 'mse';  // metric id used as loss
 
-          // FillNA row
-          const trFill = document.createElement('tr');
-          const tdFillLabel = document.createElement('td');
-          tdFillLabel.className = 'ds-row-label';
-          tdFillLabel.textContent = 'Fill NA';
-          trFill.appendChild(tdFillLabel);
-          allCols.forEach(col => {
-            const td = document.createElement('td');
-            const sel = document.createElement('select');
-            ['none','zero','mean','median','ffill'].forEach(t => {
-              const o = document.createElement('option');
-              o.value = t; o.textContent = t === 'zero' ? '0' : t;
-              if (t === (columnConfig[col.name]?.fillna || 'none')) o.selected = true;
-              sel.appendChild(o);
-            });
-            sel.addEventListener('change', () => {
-              if (!columnConfig[col.name]) columnConfig[col.name] = {};
-              columnConfig[col.name].fillna = sel.value;
-              renderPreview();
-            });
-            td.appendChild(sel);
-            trFill.appendChild(td);
-          });
-          trFill.appendChild(document.createElement('td'));
-          colTbody.appendChild(trFill);
-
-          // Encoder row
-          const trEnc = document.createElement('tr');
-          const tdEncLabel = document.createElement('td');
-          tdEncLabel.className = 'ds-row-label';
-          tdEncLabel.textContent = 'Cat encoder';
-          trEnc.appendChild(tdEncLabel);
-          allCols.forEach(col => {
-            const td = document.createElement('td');
-            const sel = document.createElement('select');
-            ['none','label','onehot'].forEach(t => {
-              const o = document.createElement('option');
-              o.value = t; o.textContent = t;
-              if (t === (columnConfig[col.name]?.encoder || 'none')) o.selected = true;
-              sel.appendChild(o);
-            });
-            sel.addEventListener('change', () => {
-              if (!columnConfig[col.name]) columnConfig[col.name] = {};
-              columnConfig[col.name].encoder = sel.value;
-              delete _labelMaps[col.name];
-              renderEncodingMapping();
-              renderPreview();
-            });
-            td.appendChild(sel);
-            trEnc.appendChild(td);
-          });
-          trEnc.appendChild(document.createElement('td'));
-          colTbody.appendChild(trEnc);
-
-          renderEncodingMapping();
-          renderDsTargetOptions();
+        // ——— Column config helpers ———
+        function getAllCols() {
+          return [
+            ...columns.map(c => ({name:c.name, dtype:c.dtype, group:'dataset'})),
+            ...CALENDAR_TEMPLATES.map(t => ({name:t.name, dtype:t.dtype, group:'calendar', expr:t.expr})),
+            ...LAMBDA_TEMPLATES.map(t => ({name:t.name, dtype:t.dtype, group:'lambda', expr:t.expr})),
+            ...derivedColumns.map(d => ({name:d.name, dtype:d.dtype||'float', group:'custom', expr:d.expression})),
+          ];
         }
 
-        // ——— Encoding mapping viewer ———
-        function renderEncodingMapping() {
-          encodingCards.innerHTML = '';
-          const allCols = [...columns, ...derivedColumns.map(d => ({name: d.name, dtype: d.dtype || 'float'}))];
-          const encodedCols = allCols.filter(c => {
-            const cfg = columnConfig[c.name];
-            return cfg && cfg.encoder && cfg.encoder !== 'none';
-          });
-          if (!encodedCols.length) {
-            encodingCards.innerHTML = '<p class="ds-encoding-empty">Select a Label or One-hot encoder on any column above to see the mapping.</p>';
-            return;
+        function getRole(name) {
+          return colRoles[name] || (selectedCols.has(name) ? 'feature' : 'excluded');
+        }
+        function setRole(name, role) {
+          colRoles[name] = role;
+          if (role === 'target') {
+            // clear other targets
+            Object.keys(colRoles).forEach(k => { if (k !== name && colRoles[k] === 'target') colRoles[k] = 'feature'; });
+            if (dsTargetSel) dsTargetSel.value = name;
+            selectedCols.add(name);
+          } else if (role === 'feature') {
+            selectedCols.add(name);
+          } else {
+            selectedCols.delete(name);
           }
-          encodedCols.forEach(col => {
-            const cfg = columnConfig[col.name];
-            const encoder = cfg.encoder;
-            const uniqueVals = [];
-            const seen = new Set();
-            previewRows.forEach(r => {
-              const v = r[col.name];
-              const key = String(v ?? '');
-              if (!seen.has(key)) { seen.add(key); uniqueVals.push(v); }
+        }
+        function cycleRole(name) {
+          const r = getRole(name);
+          if (r === 'excluded') setRole(name, 'feature');
+          else if (r === 'feature') setRole(name, 'target');
+          else setRole(name, 'excluded');
+        }
+        function isColActive(name) {
+          const r = getRole(name);
+          return r === 'feature' || r === 'target';
+        }
+        function roleBadgeHtml(role) {
+          if (role === 'target') return '<span class="cc-role-badge target">target</span>';
+          if (role === 'feature') return '<span class="cc-role-badge feature">feature</span>';
+          return '<span class="cc-role-badge excluded">excluded</span>';
+        }
+        function typeBadgeHtml(dtype) {
+          if (dtype === 'float' || dtype === 'float64') return '<span class="cc-type-badge t-flt">float</span>';
+          if (dtype === 'int' || dtype === 'int64') return '<span class="cc-type-badge t-int">int</span>';
+          return '<span class="cc-type-badge t-cat">cat</span>';
+        }
+
+        // ——— Render column config ———
+        function renderColumnConfig() {
+          if (!ccContainer) return;
+          const allCols = getAllCols();
+          if (ccView === 'list') renderListView(allCols);
+          else renderGridView(allCols);
+          renderDsTargetOptions();
+          renderHorizonDiagram();
+          renderPreview();
+        }
+
+        function renderListView(allCols) {
+          const groups = [
+            {label:'Dataset columns', items:allCols.filter(c => c.group === 'dataset')},
+            {label:'Calendar features', items:allCols.filter(c => c.group === 'calendar')},
+            {label:'Lambda templates', items:allCols.filter(c => c.group === 'lambda')},
+            {label:'Custom columns', items:allCols.filter(c => c.group === 'custom')},
+          ];
+          let html = '';
+          groups.forEach(g => {
+            if (!g.items.length) return;
+            html += `<div class="cc-section-label">${g.label}</div>`;
+            html += '<div class="cc-list">';
+            g.items.forEach(col => {
+              const role = getRole(col.name);
+              const active = isColActive(col.name);
+              const timeVal = dsTimeAvail[col.name] || 't';
+              const horizon = getDsHorizon();
+              const cfg = columnConfig[col.name] || {};
+              html += `<div class="cc-list-item ${active ? 'active' : 'inactive'} ${role === 'target' ? 'is-target' : ''}" data-col="${esc(col.name)}" data-group="${col.group}">`;
+              html += `<div class="cc-col-main">`;
+              html += `<span class="cc-col-name">${esc(col.name)}</span>`;
+              html += `<span class="cc-role-click" data-action="cycle-role">${roleBadgeHtml(role)}</span>`;
+              html += typeBadgeHtml(cfg.dtype || col.dtype);
+              if (horizon > 1 && role !== 'target') {
+                html += `<span class="cc-time-sel" data-col-time="${esc(col.name)}">`;
+                html += `<button class="cc-time-sel-btn ${timeVal === 't' ? 'active-t' : ''}" data-tv="t" title="Available at origin date t">t</button>`;
+                html += `<button class="cc-time-sel-btn ${timeVal === 'th' ? 'active-th' : ''}" data-tv="th" title="Available at forecast date t+h">t+h</button>`;
+                html += `<button class="cc-time-sel-btn ${timeVal === 'both' ? 'active-both' : ''}" data-tv="both" title="Available at both t and t+h">t&t+h</button>`;
+                html += `</span>`;
+              }
+              if (col.group === 'custom') {
+                html += `<span class="cc-col-actions">`;
+                html += `<button class="cc-col-edit" data-action="edit-derived" title="Edit">✎</button>`;
+                html += `<button class="cc-col-del" data-action="del-derived" title="Remove">✕</button>`;
+                html += `</span>`;
+              }
+              html += `<button class="cc-chevron" data-action="toggle-detail" title="Settings">▾</button>`;
+              html += `</div>`;
+              // Detail row (collapsed by default)
+              html += `<div class="cc-detail-row">`;
+              html += `<label>Cast <select data-cfg="dtype">` +
+                ['int','float','str','datetime'].map(t =>
+                  `<option value="${t}"${t === (cfg.dtype || col.dtype) ? ' selected' : ''}>${t}</option>`
+                ).join('') + `</select></label>`;
+              html += `<label>FillNA <select data-cfg="fillna">` +
+                ['none','zero','mean','median','ffill'].map(t =>
+                  `<option value="${t}"${t === (cfg.fillna || 'none') ? ' selected' : ''}>${t === 'zero' ? '0' : t}</option>`
+                ).join('') + `</select></label>`;
+              html += `<label>Enc <select data-cfg="encoder">` +
+                ['none','label','onehot'].map(t =>
+                  `<option value="${t}"${t === (cfg.encoder || 'none') ? ' selected' : ''}>${t}</option>`
+                ).join('') + `</select></label>`;
+              html += `</div>`;
+              html += `</div>`;
             });
+            html += '</div>';
+          });
+          html += '<div class="cc-list">';
+          html += '<div class="cc-list-item add-card" id="ccAddDerivedBtn" style="justify-content:center;padding:10px"><span class="add-card-plus">+</span> add column (λ)</div>';
+          html += '</div>';
+          ccContainer.innerHTML = html;
+          bindColumnConfigEvents();
+          // Bind add-column card
+          const addColBtn = document.getElementById('ccAddDerivedBtn');
+          if (addColBtn) addColBtn.addEventListener('click', openDerivedModal);
+        }
 
-            const card = document.createElement('div');
-            card.className = 'ds-encoding-card';
+        function renderGridView(allCols) {
+          const groups = [
+            {label:'Dataset columns', items:allCols.filter(c => c.group === 'dataset')},
+            {label:'Calendar features', items:allCols.filter(c => c.group === 'calendar')},
+            {label:'Lambda templates', items:allCols.filter(c => c.group === 'lambda')},
+            {label:'Custom columns', items:allCols.filter(c => c.group === 'custom')},
+          ];
+          let html = '';
+          groups.forEach(g => {
+            if (!g.items.length) return;
+            html += `<div class="cc-section-label">${g.label}</div>`;
+            html += '<div class="cc-grid">';
+            g.items.forEach(col => {
+              const role = getRole(col.name);
+              const active = isColActive(col.name);
+              const cfg = columnConfig[col.name] || {};
+              html += `<div class="cc-grid-card ${active ? 'active' : 'inactive'} ${role === 'target' ? 'is-target' : ''}" data-col="${esc(col.name)}" data-group="${col.group}">`;
+              html += `<div class="cc-col-name">${esc(col.name)}</div>`;
+              html += `<div class="cc-grid-badges">`;
+              html += `<span class="cc-role-click" data-action="cycle-role">${roleBadgeHtml(role)}</span>`;
+              html += typeBadgeHtml(cfg.dtype || col.dtype);
+              html += `</div>`;
+              html += `</div>`;
+            });
+            html += '</div>';
+          });
+          html += '<div class="cc-grid">';
+          html += '<div class="cc-grid-card add-card" id="ccAddDerivedBtnGrid"><span class="add-card-plus">+</span> add column (λ)</div>';
+          html += '</div>';
+          ccContainer.innerHTML = html;
+          bindColumnConfigEvents();
+          var addColBtnGrid = document.getElementById('ccAddDerivedBtnGrid');
+          if (addColBtnGrid) addColBtnGrid.addEventListener('click', openDerivedModal);
+        }
 
-            let title = `<div class="ds-encoding-card-title">${esc(col.name)} <span class="enc-badge">${encoder}</span></div>`;
-            let body = '<div class="ds-encoding-map">';
+        function bindColumnConfigEvents() {
+          // Card click → toggle active/inactive
+          ccContainer.querySelectorAll('.cc-list-item[data-col], .cc-grid-card[data-col]').forEach(el => {
+            const colName = el.dataset.col;
+            el.addEventListener('click', e => {
+              if (e.target.closest('[data-action]') || e.target.closest('select') || e.target.closest('button')) return;
+              const role = getRole(colName);
+              if (role === 'excluded') setRole(colName, 'feature');
+              else if (role === 'feature') setRole(colName, 'excluded');
+              ensureColumnConfig(colName);
+              renderColumnConfig();
+              refreshPreview();
+            });
+          });
+          // Expand/collapse detail row via chevron
+          ccContainer.querySelectorAll('[data-action="toggle-detail"]').forEach(btn => {
+            btn.addEventListener('click', e => {
+              e.stopPropagation();
+              btn.closest('.cc-list-item').classList.toggle('show-detail');
+            });
+          });
+          // Role badge cycling
+          ccContainer.querySelectorAll('[data-action="cycle-role"]').forEach(el => {
+            el.addEventListener('click', e => {
+              e.stopPropagation();
+              const colName = el.closest('[data-col]').dataset.col;
+              cycleRole(colName);
+              ensureColumnConfig(colName);
+              renderColumnConfig();
+              refreshPreview();
+            });
+          });
+          // Time availability selector (t / t+h / t&t+h)
+          ccContainer.querySelectorAll('.cc-time-sel-btn').forEach(btn => {
+            btn.addEventListener('click', e => {
+              e.stopPropagation();
+              const colName = btn.closest('[data-col-time]').dataset.colTime;
+              dsTimeAvail[colName] = btn.dataset.tv;
+              renderColumnConfig();
+            });
+          });
+          // Edit derived
+          ccContainer.querySelectorAll('[data-action="edit-derived"]').forEach(el => {
+            el.addEventListener('click', e => {
+              e.stopPropagation();
+              const colName = el.closest('[data-col]').dataset.col;
+              const idx = derivedColumns.findIndex(d => d.name === colName);
+              if (idx >= 0) openEditDerived(idx);
+            });
+          });
+          // Delete derived
+          ccContainer.querySelectorAll('[data-action="del-derived"]').forEach(el => {
+            el.addEventListener('click', e => {
+              e.stopPropagation();
+              const colName = el.closest('[data-col]').dataset.col;
+              const idx = derivedColumns.findIndex(d => d.name === colName);
+              if (idx >= 0) removeDerived(idx);
+            });
+          });
+          // Detail row selects
+          ccContainer.querySelectorAll('[data-cfg]').forEach(sel => {
+            sel.addEventListener('change', e => {
+              e.stopPropagation();
+              const colName = sel.closest('[data-col]').dataset.col;
+              if (!columnConfig[colName]) columnConfig[colName] = {};
+              const key = sel.dataset.cfg;
+              columnConfig[colName][key] = sel.value;
+              if (key === 'dtype') renderDsTargetOptions();
+              refreshPreview();
+            });
+          });
+        }
 
-            if (encoder === 'label') {
-              const sorted = [...uniqueVals].sort((a, b) => String(a ?? '').localeCompare(String(b ?? '')));
-              body += '<table><thead><tr><th>Original</th><th class="arrow-col"></th><th>Code</th></tr></thead><tbody>';
-              sorted.forEach((v, i) => {
-                body += `<tr><td>${esc(v)}</td><td class="arrow-col">→</td><td>${i}</td></tr>`;
-              });
-              body += '</tbody></table>';
-            } else if (encoder === 'onehot') {
-              body += '<table><thead><tr><th>Original</th><th class="arrow-col"></th><th>One-hot columns</th></tr></thead><tbody>';
-              uniqueVals.forEach(v => {
-                const ohCols = uniqueVals.map(u => `${col.name}_${u}`);
-                const bits = uniqueVals.map(u => u === v ? '1' : '0').join(', ');
-                body += `<tr><td>${esc(v)}</td><td class="arrow-col">→</td><td style="font-family:monospace;font-size:10px">[${bits}]</td></tr>`;
-              });
-              body += '</tbody></table>';
-              body += `<div style="margin-top:4px;font-size:10px;color:var(--textMuted)">Columns: ${uniqueVals.map(v => esc(col.name + '_' + v)).join(', ')}</div>`;
+        function ensureColumnConfig(colName) {
+          const col = getAllCols().find(c => c.name === colName);
+          if (!columnConfig[colName]) columnConfig[colName] = { dtype: col ? col.dtype : 'float', fillna: 'none', encoder: 'none' };
+          // For calendar/lambda templates, add to derivedColumns if activating
+          if (col && (col.group === 'calendar' || col.group === 'lambda') && isColActive(colName)) {
+            if (!derivedColumns.find(d => d.name === colName)) {
+              derivedColumns.push({name: colName, expression: col.expr, dtype: col.dtype, fillna: 'none', encoder: 'none'});
             }
-            body += '</div>';
-            card.innerHTML = title + body;
-            encodingCards.appendChild(card);
+          }
+          // Remove from derivedColumns if deactivating a template
+          if (col && (col.group === 'calendar' || col.group === 'lambda') && !isColActive(colName)) {
+            const idx = derivedColumns.findIndex(d => d.name === colName);
+            if (idx >= 0) derivedColumns.splice(idx, 1);
+          }
+        }
+
+        // View toggle
+        if (ccViewToggle) {
+          ccViewToggle.querySelectorAll('.cc-view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              ccView = btn.dataset.view;
+              ccViewToggle.querySelectorAll('.cc-view-btn').forEach(b => b.classList.remove('active'));
+              btn.classList.add('active');
+              renderColumnConfig();
+            });
           });
         }
 
         // ——— Derived column modal (create + edit) ———
-        let _editingDerivedIdx = -1; // -1 = create mode, >= 0 = edit mode
-
+        let _editingDerivedIdx = -1;
         function openDerivedModal() {
           _editingDerivedIdx = -1;
           document.getElementById('dsDerivedName').value = '';
@@ -4955,7 +5053,6 @@
           derivedModal.querySelector('h3').textContent = 'New derived column';
           derivedModal.classList.add('visible');
         }
-
         function openEditDerived(idx) {
           _editingDerivedIdx = idx;
           const dc = derivedColumns[idx];
@@ -4970,240 +5067,302 @@
           derivedModal.querySelector('h3').textContent = 'Edit: ' + dc.name;
           derivedModal.classList.add('visible');
         }
-
         function removeDerived(idx) {
           const dc = derivedColumns[idx];
           if (!dc) return;
           selectedCols.delete(dc.name);
           delete columnConfig[dc.name];
-          delete _labelMaps[dc.name];
+          delete colRoles[dc.name];
           derivedColumns.splice(idx, 1);
           renderColumnConfig();
           refreshPreview();
         }
-
-        document.getElementById('dsDerivedCancel').addEventListener('click', () => {
-          derivedModal.classList.remove('visible');
-        });
-        derivedModal.addEventListener('click', e => {
-          if (e.target === derivedModal) derivedModal.classList.remove('visible');
-        });
+        // add-column card handler bound in renderListView()
+        document.getElementById('dsDerivedCancel').addEventListener('click', () => { derivedModal.classList.remove('visible'); });
+        derivedModal.addEventListener('click', e => { if (e.target === derivedModal) derivedModal.classList.remove('visible'); });
         document.getElementById('dsDerivedAdd').addEventListener('click', () => {
           const name = document.getElementById('dsDerivedName').value.trim();
           const expr = document.getElementById('dsDerivedExpr').value.trim();
           if (!name || !expr) { alert('Name and expression are required'); return; }
-
           if (_editingDerivedIdx >= 0) {
-            // Edit existing
             const dc = derivedColumns[_editingDerivedIdx];
             dc.expression = expr;
             dc.dtype = document.getElementById('dsDerivedDtype').value;
             dc.fillna = document.getElementById('dsDerivedFillna').value;
             dc.encoder = document.getElementById('dsDerivedEncoder').value;
             columnConfig[dc.name] = { dtype: dc.dtype, fillna: dc.fillna, encoder: dc.encoder };
-            delete _labelMaps[dc.name];
           } else {
-            // Create new
-            derivedColumns.push({
-              name,
-              expression: expr,
-              dtype: document.getElementById('dsDerivedDtype').value,
-              fillna: document.getElementById('dsDerivedFillna').value,
-              encoder: document.getElementById('dsDerivedEncoder').value,
-            });
-            columnConfig[name] = {
-              dtype: document.getElementById('dsDerivedDtype').value,
-              fillna: document.getElementById('dsDerivedFillna').value,
-              encoder: document.getElementById('dsDerivedEncoder').value,
-            };
+            derivedColumns.push({ name, expression: expr, dtype: document.getElementById('dsDerivedDtype').value, fillna: document.getElementById('dsDerivedFillna').value, encoder: document.getElementById('dsDerivedEncoder').value });
+            columnConfig[name] = { dtype: document.getElementById('dsDerivedDtype').value, fillna: document.getElementById('dsDerivedFillna').value, encoder: document.getElementById('dsDerivedEncoder').value };
             selectedCols.add(name);
+            colRoles[name] = 'feature';
           }
           derivedModal.classList.remove('visible');
           renderColumnConfig();
           refreshPreview();
         });
 
-        // ——— Preview table ———
-        let currentSortCol = '';
-        let currentSortDir = 'asc';
-        let currentFilter = '';
+        // ——— Horizon diagram (SVG) ———
+        function getTimeAvail(name) { return dsTimeAvail[name] || 't'; }
 
+        function renderHorizonDiagram() {
+          if (!hzDiagramWrap) return;
+          const h = getDsHorizon();
+          const target = getDsTarget();
+          const features = getDsFeatures();
+          const tOnlyFeats = features.filter(f => getTimeAvail(f) === 't');
+          const thOnlyFeats = features.filter(f => getTimeAvail(f) === 'th');
+          const bothFeats = features.filter(f => getTimeAvail(f) === 'both');
+
+          const W = 700, H = h > 1 ? 170 : 120;
+          const tPos = 220, thPos = 520;
+          const yTimeline = 35, yFeatsT = 65, yFeatsBoth = h > 1 ? 90 : 65, yTarget = h > 1 ? 140 : 90;
+
+          let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto" xmlns="http://www.w3.org/2000/svg">`;
+          // timeline
+          svg += `<line x1="30" y1="${yTimeline}" x2="${W-30}" y2="${yTimeline}" stroke="var(--border)" stroke-width="2"/>`;
+          const ticks = h <= 1 ? [{x:tPos,label:'t'}] : [{x:tPos,label:'t'},{x:thPos,label:`t+${h}`}];
+          if (h > 1) {
+            for (let i = 1; i < 3; i++) svg += `<circle cx="${tPos + i*75}" cy="${yTimeline}" r="2" fill="var(--textMuted)"/>`;
+          }
+          ticks.forEach(tk => {
+            svg += `<line x1="${tk.x}" y1="${yTimeline-8}" x2="${tk.x}" y2="${yTimeline+8}" stroke="var(--text)" stroke-width="2"/>`;
+            svg += `<text x="${tk.x}" y="${yTimeline-14}" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">${tk.label}</text>`;
+          });
+
+          function featLabel(arr, maxShow) {
+            if (!arr.length) return '';
+            return arr.length <= maxShow ? arr.join(', ') : arr.slice(0, maxShow).join(', ') + ` +${arr.length - maxShow}`;
+          }
+
+          // features at t only
+          if (tOnlyFeats.length > 0) {
+            svg += `<text x="${tPos}" y="${yFeatsT}" text-anchor="middle" fill="var(--accent)" font-size="10">${esc(featLabel(tOnlyFeats, 3))}</text>`;
+            svg += `<text x="${tPos}" y="${yFeatsT+13}" text-anchor="middle" fill="var(--textMuted)" font-size="9">at t only</text>`;
+          }
+          if (h > 1) {
+            // features at t+h only
+            if (thOnlyFeats.length > 0) {
+              svg += `<text x="${thPos}" y="${yFeatsT}" text-anchor="middle" fill="#3cd28c" font-size="10">${esc(featLabel(thOnlyFeats, 3))}</text>`;
+              svg += `<text x="${thPos}" y="${yFeatsT+13}" text-anchor="middle" fill="var(--textMuted)" font-size="9">at t+${h} only</text>`;
+            }
+            // features at both t and t+h
+            if (bothFeats.length > 0) {
+              const midX = (tPos + thPos) / 2;
+              svg += `<text x="${midX}" y="${yFeatsBoth}" text-anchor="middle" fill="#c0a0ff" font-size="10">${esc(featLabel(bothFeats, 3))}</text>`;
+              svg += `<line x1="${tPos+40}" y1="${yFeatsBoth+4}" x2="${thPos-40}" y2="${yFeatsBoth+4}" stroke="#c0a0ff" stroke-width="1" stroke-dasharray="4,3"/>`;
+              svg += `<text x="${midX}" y="${yFeatsBoth+17}" text-anchor="middle" fill="var(--textMuted)" font-size="9">at t &amp; t+${h}</text>`;
+            }
+          }
+          // target arrow
+          if (target && h > 1) {
+            svg += `<defs><marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#e8c237"/></marker></defs>`;
+            svg += `<line x1="${tPos}" y1="${yTarget}" x2="${thPos-10}" y2="${yTarget}" stroke="#e8c237" stroke-width="2" marker-end="url(#ah)"/>`;
+            svg += `<text x="${(tPos+thPos)/2}" y="${yTarget+16}" text-anchor="middle" fill="#e8c237" font-size="10">predict ${esc(target)} at t+${h}</text>`;
+          } else if (target) {
+            svg += `<text x="${tPos}" y="${yTarget}" text-anchor="middle" fill="#e8c237" font-size="10">predict ${esc(target)} at t+1</text>`;
+          }
+          svg += '</svg>';
+          hzDiagramWrap.innerHTML = svg;
+        }
+
+        // ——— Model cards ———
+        function renderModelCards() {
+          if (!mlRegistry || !modelCardsEl) return;
+          modelCardsEl.innerHTML = mlRegistry.models.map(function(m) {
+            var avail = m.available !== false;
+            return '<div class="ml-model-card ' + (!avail ? 'unavailable' : '') + (m.id === selectedModel ? ' selected' : '') + '" data-model="' + m.id + '">' +
+              (!avail ? '<span class="ml-unavail-badge">not installed</span>' : '') +
+              '<div class="ml-model-card-name">' + m.name + '</div>' +
+              '<div class="ml-model-card-desc">' + m.desc + '</div>' +
+              '</div>';
+          }).join('') + '<div class="ml-model-card add-card" id="addCustomModelBtn"><span class="add-card-plus">+</span> add model</div>';
+          modelCardsEl.querySelectorAll('.ml-model-card[data-model]').forEach(function(card) {
+            if (card.classList.contains('unavailable')) return;
+            card.addEventListener('click', function() {
+              modelCardsEl.querySelectorAll('.ml-model-card').forEach(function(c) { c.classList.remove('selected'); });
+              card.classList.add('selected');
+              selectedModel = card.dataset.model;
+              renderParams();
+            });
+          });
+          // Custom model add card
+          var addModelBtn = document.getElementById('addCustomModelBtn');
+          if (addModelBtn) addModelBtn.addEventListener('click', function() {
+            alert('Custom model support coming soon.\nFor now, use the built-in models.');
+          });
+        }
+
+        function renderParams() {
+          if (!mlRegistry || !selectedModel) { paramsArea.style.display = 'none'; return; }
+          var model = mlRegistry.models.find(function(m) { return m.id === selectedModel; });
+          if (!model || !model.params.length) { paramsArea.style.display = 'none'; return; }
+          paramsArea.style.display = '';
+          paramsArea.innerHTML = '<div class="ml-params-grid">' + model.params.map(function(p) {
+            if (p.type === 'bool') {
+              return '<div class="ml-param"><label>' + p.label + '</label><input type="checkbox" data-param="' + p.name + '" ' + (p.default ? 'checked' : '') + '></div>';
+            } else if (p.type === 'int') {
+              return '<div class="ml-param"><label>' + p.label + '</label><input type="number" data-param="' + p.name + '" value="' + p.default + '" min="' + (p.min != null ? p.min : '') + '" max="' + (p.max != null ? p.max : '') + '" step="1"></div>';
+            } else {
+              return '<div class="ml-param"><label>' + p.label + '</label><input type="number" data-param="' + p.name + '" value="' + p.default + '" min="' + (p.min != null ? p.min : '') + '" max="' + (p.max != null ? p.max : '') + '" step="' + (p.step || 0.01) + '"></div>';
+            }
+          }).join('') + '</div>';
+        }
+
+        function collectParams() {
+          var params = {};
+          paramsArea.querySelectorAll('[data-param]').forEach(function(el) {
+            if (el.type === 'checkbox') params[el.dataset.param] = el.checked;
+            else if (el.type === 'number') params[el.dataset.param] = parseFloat(el.value);
+            else params[el.dataset.param] = el.value;
+          });
+          return params;
+        }
+
+        // ——— Metric cards ———
+        const METRIC_FORMULAS = {
+          mse: `<span class="m-frac"><span class="m-frac-num">1</span><span class="m-frac-den"><span class="m-var">n</span></span></span><span class="m-sum">∑</span>(<span class="m-var">y</span><span class="m-sub">i</span> − <span class="m-var">ŷ</span><span class="m-sub">i</span>)<span class="m-sup">2</span>`,
+          rmse: `<span class="m-sqrt"><span class="m-frac"><span class="m-frac-num">1</span><span class="m-frac-den"><span class="m-var">n</span></span></span><span class="m-sum">∑</span>(<span class="m-var">y</span><span class="m-sub">i</span> − <span class="m-var">ŷ</span><span class="m-sub">i</span>)<span class="m-sup">2</span></span>`,
+          mae: `<span class="m-frac"><span class="m-frac-num">1</span><span class="m-frac-den"><span class="m-var">n</span></span></span><span class="m-sum">∑</span><span class="m-abs">|</span><span class="m-var">y</span><span class="m-sub">i</span> − <span class="m-var">ŷ</span><span class="m-sub">i</span><span class="m-abs">|</span>`,
+          r2: `1 − <span class="m-frac"><span class="m-frac-num"><span class="m-sum">∑</span>(<span class="m-var">y</span><span class="m-sub">i</span> − <span class="m-var">ŷ</span><span class="m-sub">i</span>)<span class="m-sup">2</span></span><span class="m-frac-den"><span class="m-sum">∑</span>(<span class="m-var">y</span><span class="m-sub">i</span> − <span class="m-var">ȳ</span>)<span class="m-sup">2</span></span></span>`,
+          mape: `<span class="m-frac"><span class="m-frac-num">100</span><span class="m-frac-den"><span class="m-var">n</span></span></span><span class="m-sum">∑</span><span class="m-frac"><span class="m-frac-num"><span class="m-abs">|</span><span class="m-var">y</span><span class="m-sub">i</span> − <span class="m-var">ŷ</span><span class="m-sub">i</span><span class="m-abs">|</span></span><span class="m-frac-den"><span class="m-abs">|</span><span class="m-var">y</span><span class="m-sub">i</span><span class="m-abs">|</span></span></span>`,
+        };
+
+        function renderMetricCards() {
+          if (!mlRegistry || !metricCardsEl) return;
+          const metrics = mlRegistry.metrics || [];
+          metricCardsEl.innerHTML = metrics.map(m => {
+            const isEval = selectedMetrics.has(m.id);
+            const isLoss = m.id === selectedLoss;
+            const cls = isLoss ? 'is-loss selected' : (isEval ? 'selected' : '');
+            const formulaHtml = METRIC_FORMULAS[m.id] || esc(m.formula || '');
+            return `<div class="metric-card ${cls}" data-metric="${m.id}">` +
+              `<div class="metric-card-name">${m.name}</div>` +
+              `<div class="metric-card-formula">${formulaHtml}</div>` +
+              `<div class="mc-loss-badge">loss</div>` +
+              `</div>`;
+          }).join('') + '<div class="metric-card add-card" id="addCustomMetricBtn"><span class="add-card-plus">+</span> add metric</div>';
+          metricCardsEl.querySelectorAll('.metric-card[data-metric]').forEach(card => {
+            card.addEventListener('click', () => {
+              const id = card.dataset.metric;
+              const isEval = selectedMetrics.has(id);
+              const isLoss = id === selectedLoss;
+              if (!isEval && !isLoss) {
+                selectedMetrics.add(id);
+              } else if (isEval && !isLoss) {
+                selectedLoss = id;
+                selectedMetrics.add(id);
+              } else if (isLoss) {
+                selectedLoss = null;
+                selectedMetrics.delete(id);
+              }
+              renderMetricCards();
+            });
+          });
+          // Custom metric add card
+          const addMetBtn = document.getElementById('addCustomMetricBtn');
+          if (addMetBtn) addMetBtn.addEventListener('click', () => {
+            const name = prompt('Metric name (e.g. WMAPE):');
+            if (!name) return;
+            const expr = prompt('Python expression using y_true, y_pred arrays:');
+            if (!expr) return;
+            const id = name.toLowerCase().replace(/\s+/g, '_');
+            if (!mlRegistry) return;
+            mlRegistry.metrics.push({id, name, formula: expr});
+            selectedMetrics.add(id);
+            renderMetricCards();
+          });
+        }
+
+        function renderLossOptions() {
+          // No-op: loss is now selected via metric cards
+        }
+
+        // Custom metric handled inside renderMetricCards()
+
+        // ——— Preview (1 row, full post-processing) ———
         function renderPreview() {
-          prevThead.innerHTML = '';
-          prevTbody.innerHTML = '';
+          if (!prevThead2 || !prevTbody2) return;
+          prevThead2.innerHTML = '';
+          prevTbody2.innerHTML = '';
           if (!previewColumns.length) return;
 
-          // Only show selected columns (green-highlighted)
-          const visCols = selectedCols.size > 0
-            ? previewColumns.filter(c => selectedCols.has(c))
-            : previewColumns;
-          if (!visCols.length) {
-            prevTbody.innerHTML = '<tr><td style="color:var(--textMuted)">No columns selected — click column headers above to include them.</td></tr>';
+          const target = getDsTarget();
+          const activeCols = previewColumns.filter(c => {
+            return selectedCols.has(c) || c === target;
+          });
+          if (!activeCols.length) {
+            prevTbody2.innerHTML = '<tr><td style="color:var(--textMuted)">No active columns</td></tr>';
             return;
           }
 
-          let rows = [...previewRows];
-
-          // Apply column config transforms client-side for preview display
-          rows = rows.map(r => {
-            const nr = { ...r };
-            visCols.forEach(col => {
-              const cfg = columnConfig[col];
-              if (!cfg) return;
-              // Label encoding preview
-              if (cfg.encoder === 'label') {
-                if (nr[col] != null) {
-                  if (!_labelMaps[col]) _buildLabelMap(col);
-                  const code = _labelMaps[col]?.[String(nr[col])];
-                  nr[col] = code !== undefined ? code : nr[col];
-                }
-              }
-              // Cast preview
-              if (cfg.dtype === 'int' && typeof nr[col] === 'number') {
-                nr[col] = Math.round(nr[col]);
-              }
-            });
-            return nr;
-          });
-
-          // Filter
-          if (currentFilter) {
-            const q = currentFilter.toLowerCase();
-            rows = rows.filter(r => visCols.some(c => String(r[c] ?? '').toLowerCase().includes(q)));
-          }
-
-          // Sort
-          if (currentSortCol && visCols.includes(currentSortCol)) {
-            const col = currentSortCol;
-            const dir = currentSortDir === 'desc' ? -1 : 1;
-            rows.sort((a, b) => {
-              let va = a[col], vb = b[col];
-              if (va == null && vb == null) return 0;
-              if (va == null) return 1;
-              if (vb == null) return -1;
-              if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-              return String(va).localeCompare(String(vb)) * dir;
-            });
-          }
-
           // Header
-          const dsTarget = getDsTarget();
-          const dsFeats = new Set(getDsFeatures());
           const trH = document.createElement('tr');
-          visCols.forEach(col => {
+          activeCols.forEach(col => {
             const th = document.createElement('th');
-            let arrow = '';
-            if (col === currentSortCol) arrow = currentSortDir === 'asc' ? ' ↑' : ' ↓';
-            let roleBadge = '';
-            if (col === dsTarget) {
-              th.classList.add('is-target');
-              roleBadge = '<span style="font-size:9px;font-weight:500;color:#e8c237;margin-left:3px;vertical-align:middle">TARGET</span>';
-            } else if (dsFeats.has(col)) {
-              th.classList.add('is-feature');
-            }
-            th.innerHTML = esc(col) + roleBadge + `<span class="sort-arrow">${arrow}</span>`;
-            th.addEventListener('click', () => {
-              if (currentSortCol === col) {
-                currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
-              } else {
-                currentSortCol = col;
-                currentSortDir = 'asc';
-              }
-              sortColSel.value = col;
-              sortDirSel.value = currentSortDir;
-              renderPreview();
-            });
+            const role = getRole(col);
+            if (role === 'target') th.classList.add('is-target');
+            th.textContent = col;
             trH.appendChild(th);
           });
-          prevThead.appendChild(trH);
+          prevThead2.appendChild(trH);
 
-          // Rows
-          rows.forEach(r => {
+          // All rows for the selected ID(s)
+          previewRows.forEach(row => {
             const tr = document.createElement('tr');
-            visCols.forEach(col => {
+            activeCols.forEach(col => {
               const td = document.createElement('td');
-              const v = r[col];
+              const v = row[col];
               td.textContent = v == null ? '' : (typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(4)) : v);
               tr.appendChild(td);
             });
-            prevTbody.appendChild(tr);
-          });
-
-          // Update sort select
-          sortColSel.innerHTML = '<option value="">Sort by…</option>';
-          visCols.forEach(c => {
-            const o = document.createElement('option');
-            o.value = c; o.textContent = c;
-            if (c === currentSortCol) o.selected = true;
-            sortColSel.appendChild(o);
+            prevTbody2.appendChild(tr);
           });
         }
 
-        // Label encoding maps (built from preview data for display)
-        const _labelMaps = {};
-        function _buildLabelMap(col) {
-          const seen = new Set();
-          const vals = [];
-          previewRows.forEach(r => {
-            const v = r[col];
-            const k = String(v ?? '');
-            if (!seen.has(k)) { seen.add(k); vals.push(v); }
+        function resolveDerived() {
+          const target = getDsTarget();
+          return derivedColumns.map(d => {
+            if (!target || !d.expression.includes('__TARGET__')) return d;
+            return Object.assign({}, d, { expression: d.expression.replace(/__TARGET__/g, target) });
           });
-          vals.sort((a, b) => String(a ?? '').localeCompare(String(b ?? '')));
-          const m = {};
-          vals.forEach((v, i) => { m[String(v ?? '')] = i; });
-          _labelMaps[col] = m;
         }
-
-        filterInp.addEventListener('input', () => {
-          currentFilter = filterInp.value;
-          renderPreview();
-        });
-        sortColSel.addEventListener('change', () => {
-          currentSortCol = sortColSel.value;
-          renderPreview();
-        });
-        sortDirSel.addEventListener('change', () => {
-          currentSortDir = sortDirSel.value;
-          renderPreview();
-        });
 
         function refreshPreview() {
           const state = getDatasetState();
-          const body = { state, max_rows: 15, derived_columns: derivedColumns };
-          console.log('[Dataset] refreshPreview, derived:', JSON.stringify(derivedColumns));
+          // Gather active calendar features
+          const calFeatures = CALENDAR_TEMPLATES
+            .filter(t => isColActive(t.name))
+            .map(t => t.name);
+          const calNames = new Set(calFeatures);
+          const body = {
+            state,
+            max_rows: 1,
+            derived_columns: resolveDerived().filter(d => !calNames.has(d.name)),
+            calendar_features: calFeatures,
+            column_config: columnConfig,
+          };
           fetch(API_BASE + '/api/dataset/preview', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           })
             .then(r => {
-              if (!r.ok) {
-                return r.text().then(t => {
-                  console.error('[Dataset] preview HTTP', r.status, t.slice(0, 300));
-                  throw new Error('Server returned ' + r.status);
-                });
-              }
+              if (!r.ok) return r.text().then(t => { throw new Error('Server returned ' + r.status); });
               return r.json();
             })
             .then(data => {
               if (data.error) { errorEl.textContent = data.error; return; }
               if (data.derived_errors && data.derived_errors.length) {
                 errorEl.textContent = data.derived_errors.join(' | ');
-                console.warn('[Dataset] derived errors:', data.derived_errors);
               } else {
                 errorEl.textContent = '';
               }
               previewRows = data.preview_rows || [];
               previewColumns = data.preview_columns || [];
-              console.log('[Dataset] preview columns:', previewColumns, 'rows:', previewRows.length);
               renderPreview();
-              renderEncodingMapping();
             })
-            .catch(e => {
-              errorEl.textContent = 'Preview failed: ' + e.message;
-              console.error('[Dataset] preview catch:', e);
-            });
+            .catch(e => { errorEl.textContent = 'Preview failed: ' + e.message; });
         }
 
         // ——— Memory indicator ———
@@ -5225,117 +5384,61 @@
             .catch(() => { memText.textContent = 'N/A'; });
         }
 
-        // ——— Generate ———
-        genBtn.addEventListener('click', () => {
+        // ——— Export download ———
+        function downloadExport(fmt) {
           const state = getDatasetState();
-          const mode = genModeEl.value;
-          const fmt = genFmtEl.value;
           const selCols = selectedCols.size > 0 ? [...selectedCols] : null;
-
-          let splits = {};
-          if (dates.length > 0) {
-            if (valMode === 'sequential') {
-              splits = {
-                val_mode: 'sequential',
-                train_end: dates[splitLeftIdx],
-                val_end: dates[splitRightIdx],
-              };
-            } else {
-              splits = {
-                val_mode: 'random',
-                test_start: dates[splitRightIdx],
-                val_segments: valSegments.map(s => ({ start: dates[s.startIdx], end: dates[s.endIdx] })),
-              };
-            }
-          }
-
-          // Collect checked calendar features
-          const calChecks = document.getElementById('dsCalChecks');
-          const calFeatures = calChecks
-            ? [...calChecks.querySelectorAll('input:checked')].map(cb => cb.value)
-            : [];
-
-          statusEl.textContent = 'Generating…';
-          genBtn.disabled = true;
+          let splits = buildSplits();
+          const calFeatures = CALENDAR_TEMPLATES.filter(t => isColActive(t.name)).map(t => t.name);
+          const calSet = new Set(calFeatures);
           fetch(API_BASE + '/api/dataset/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               state,
-              config: {
-                mode,
-                format: fmt,
-                splits,
-                selected_columns: selCols,
-                derived_columns: derivedColumns,
-                column_config: columnConfig,
-                calendar_features: calFeatures,
-              },
+              config: { mode: 'disk', format: fmt, splits, selected_columns: selCols, derived_columns: resolveDerived().filter(d => !calSet.has(d.name)), column_config: columnConfig, calendar_features: calFeatures },
             }),
           })
             .then(r => {
-              if (mode === 'disk') {
-                if (!r.ok) return r.json().then(j => { throw new Error(j.error || r.statusText); });
-                return r.blob().then(blob => {
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'dataset.' + (fmt === 'xlsx' ? 'xlsx' : 'csv');
-                  a.click();
-                  URL.revokeObjectURL(url);
-                  statusEl.textContent = 'Downloaded.';
-                });
-              } else {
-                return r.json().then(data => {
-                  if (data.error) throw new Error(data.error);
-                  statusEl.textContent = `Loaded to memory: "${data.name}" — ${data.rows} rows, ${data.columns} cols, ${data.size_mb} MB`;
-                  refreshMemory();
-                });
-              }
+              if (!r.ok) return r.json().then(j => { throw new Error(j.error || r.statusText); });
+              return r.blob();
             })
-            .catch(e => { statusEl.textContent = 'Error: ' + e.message; })
-            .finally(() => { genBtn.disabled = false; });
-        });
+            .then(blob => {
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = 'dataset.' + (fmt === 'xlsx' ? 'xlsx' : 'csv');
+              a.click(); URL.revokeObjectURL(url);
+            })
+            .catch(e => { errorEl.textContent = 'Download failed: ' + e.message; });
+        }
+        if (exportCsvBtn) exportCsvBtn.addEventListener('click', () => downloadExport('csv'));
+        if (exportXlsxBtn) exportXlsxBtn.addEventListener('click', () => downloadExport('xlsx'));
 
-        // ——— Generate & Load to Memory button (Dataset tab) ———
-        const loadMemBtn = document.getElementById('dsLoadMemBtn');
-        if (loadMemBtn) {
-          loadMemBtn.addEventListener('click', function() {
-            loadMemBtn.disabled = true;
-            statusEl.textContent = 'Generating…';
-            window._quickGenToMemory()
-              .then(function(d) {
-                statusEl.textContent = '✓ Loaded to memory: "' + d.name + '" — ' + d.rows + ' rows, ' + d.columns + ' cols, ' + d.size_mb + ' MB';
-                refreshMemory();
-              })
-              .catch(function(e) { statusEl.textContent = '✗ ' + e.message; })
-              .finally(function() { loadMemBtn.disabled = false; });
-          });
+        function buildSplits() {
+          let splits = {};
+          if (dates.length > 0) {
+            if (valMode === 'sequential') {
+              splits = { val_mode: 'sequential', train_end: dates[splitLeftIdx], val_end: dates[splitRightIdx] };
+            } else {
+              splits = { val_mode: 'random', test_start: dates[splitRightIdx], val_segments: valSegments.map(s => ({ start: dates[s.startIdx], end: dates[s.endIdx] })) };
+            }
+          }
+          return splits;
         }
 
-        // ——— Expose quick-generate to other tabs ———
+        // ——— Expose quick-generate ———
         window._quickGenToMemory = function() {
           return new Promise(function(resolve, reject) {
             const state = getDatasetState();
-            let splits = {};
-            if (dates.length > 0) {
-              if (valMode === 'sequential') {
-                splits = { val_mode: 'sequential', train_end: dates[splitLeftIdx], val_end: dates[splitRightIdx] };
-              } else {
-                splits = { val_mode: 'random', test_start: dates[splitRightIdx],
-                  val_segments: valSegments.map(s => ({ start: dates[s.startIdx], end: dates[s.endIdx] })) };
-              }
-            }
-            const calChecks = document.getElementById('dsCalChecks');
-            const calFeatures = calChecks
-              ? [...calChecks.querySelectorAll('input:checked')].map(cb => cb.value) : [];
+            const splits = buildSplits();
+            const calFeatures = CALENDAR_TEMPLATES.filter(t => isColActive(t.name)).map(t => t.name);
+            const calSet = new Set(calFeatures);
             const selCols = selectedCols.size > 0 ? [...selectedCols] : null;
             fetch(API_BASE + '/api/dataset/generate', {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 state,
-                config: { mode: 'memory', format: 'csv', splits, selected_columns: selCols,
-                  derived_columns: derivedColumns, column_config: columnConfig, calendar_features: calFeatures },
+                config: { mode: 'memory', format: 'csv', splits, selected_columns: selCols, derived_columns: resolveDerived().filter(d => !calSet.has(d.name)), column_config: columnConfig, calendar_features: calFeatures },
               }),
             })
               .then(r => r.json())
@@ -5344,288 +5447,33 @@
           });
         };
 
-        // ——— Tab activation ———
-        function onActivated() {
-          errorEl.textContent = '';
-          statusEl.textContent = '';
-          const state = getDatasetState();
-
-          fetch(API_BASE + '/api/dataset/info', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ state, max_rows: 15 }),
-          })
-            .then(r => r.json())
-            .then(data => {
-              if (data.error) { errorEl.textContent = data.error; return; }
-              dates = data.dates || [];
-              columns = data.columns || [];
-              previewRows = data.preview_rows || [];
-              previewColumns = data.preview_columns || [];
-
-              // Defaults
-              if (selectedCols.size === 0) columns.forEach(c => selectedCols.add(c.name));
-              columns.forEach(c => {
-                if (!columnConfig[c.name]) columnConfig[c.name] = { dtype: c.dtype, fillna: 'none', encoder: 'none' };
-              });
-
-              initSplitDefaults();
-              updateTimeline();
-              renderColumnConfig();
-              renderPreview();
-              refreshMemory();
-              if (memTimer) clearInterval(memTimer);
-              memTimer = setInterval(refreshMemory, 10000);
-            })
-            .catch(e => { errorEl.textContent = 'Failed to load dataset info: ' + e.message; });
-        }
-
-        // ——— ML Config (merged from Models tab) ———
-        var mlErrorEl = document.getElementById('mlError');
-        var targetSel = document.getElementById('mlTargetSel');
-        var featSummary = document.getElementById('mlFeatSummary');
-        var modelCardsEl = document.getElementById('mlModelCards');
-        var paramsArea = document.getElementById('mlParamsArea');
-        var lossSel = document.getElementById('mlLossSel');
-        var metricsChecksEl = document.getElementById('mlMetricsChecks');
-        var trainBtn = document.getElementById('mlTrainBtn');
-        var trainStatus = document.getElementById('mlTrainStatus');
-        var horizonSec = document.getElementById('mlHorizonSec');
-        var horizonInput = document.getElementById('mlForecastHorizon');
-        var horizonSlider = document.getElementById('mlHorizonSlider');
-
-        var mlRegistry = null;
-        var mlDatasets = [];
-        var currentDs = null;
-        var selectedModel = null;
-        var futureSafeFeatures = new Set();
-
-        async function fetchMlRegistry() {
-          var r = await fetch('/api/models/registry');
-          mlRegistry = await r.json();
-        }
-
-        async function fetchMlDatasets() {
-          var r = await fetch('/api/models/datasets');
-          var d = await r.json();
-          mlDatasets = d.datasets || [];
-        }
-
-        function refreshMlColumns() {
-          if (!currentDs) {
-            targetSel.innerHTML = '<option value="">— generate dataset first —</option>';
-            featSummary.innerHTML = '';
-            return;
-          }
-          var numCols = currentDs.cols.filter(function(c) { return c.numeric; });
-          var prevTarget = targetSel.value;
-          targetSel.innerHTML = '<option value="">— select —</option>' + numCols.map(function(c) {
-            return '<option value="' + c.name + '">' + c.name + '</option>';
-          }).join('');
-          if (prevTarget && numCols.some(function(c) { return c.name === prevTarget; })) {
-            targetSel.value = prevTarget;
-          }
-          renderFeatureSummary();
-        }
-
-        targetSel.addEventListener('change', function() {
-          futureSafeFeatures.clear();
-          renderFeatureSummary();
-        });
-
-        // ——— Horizon slider sync ———
-        function updateSliderFill(val) {
-          if (!horizonSlider) return;
-          var max = parseInt(horizonSlider.max, 10) || 52;
-          var pct = Math.min(100, Math.round(((val - 1) / (max - 1)) * 100));
-          horizonSlider.style.setProperty('--sl-pct', pct + '%');
-        }
-
-        if (horizonSlider && horizonInput) {
-          horizonSlider.addEventListener('input', function() {
-            horizonInput.value = horizonSlider.value;
-            updateSliderFill(parseInt(horizonSlider.value, 10));
-            renderFeatureSummary();
-          });
-          horizonInput.addEventListener('input', function() {
-            var v = Math.max(1, parseInt(horizonInput.value, 10) || 1);
-            if (v <= 52) horizonSlider.value = v;
-            updateSliderFill(v);
-            renderFeatureSummary();
-          });
-          updateSliderFill(1);
-        }
-
-        function getAutoFeatures() {
-          if (!currentDs) return [];
-          var target = targetSel.value;
-          var skip = { '__split__': 1, 'date': 1 };
-          if (target) skip[target] = 1;
-          return currentDs.cols.filter(function(c) {
-            return !skip[c.name];
-          }).map(function(c) { return c.name; });
-        }
-
-        function typeBadge(col) {
-          if (!col || !col.numeric) return '<span class="ml-type-badge t-cat">cat</span>';
-          var dt = (col.dtype || '').toLowerCase();
-          if (dt.indexOf('float') !== -1) return '<span class="ml-type-badge t-flt">float</span>';
-          return '<span class="ml-type-badge t-int">int</span>';
-        }
-
-        function renderFeatureSummary() {
-          if (!currentDs) { featSummary.innerHTML = ''; return; }
-          if (selectedModel === 'moving_average') {
-            featSummary.innerHTML = '<p class="ml-feat-hint">Moving Average uses only target history — no feature columns needed</p>';
-            return;
-          }
-          var features = getAutoFeatures();
-          if (features.length === 0) {
-            featSummary.innerHTML = '<p class="ml-feat-hint">Select a target — all other columns will be used as features</p>';
-            return;
-          }
-          var colMap = {};
-          currentDs.cols.forEach(function(c) { colMap[c.name] = c; });
-
-          var horizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
-          var showToggle = horizon > 1;
-
-          var datasetTags = features.map(function(name) {
-            var col = colMap[name];
-            var isCat = !col || !col.numeric;
-            var isFuture = futureSafeFeatures.has(name) && showToggle;
-            var cls = 'ml-feat-tag' + (isCat ? ' cat' : '') + (showToggle ? ' toggleable' : '') + (isFuture ? ' future-safe' : '');
-            var icon = showToggle ? '<span class="ml-feat-future-icon" title="' + (isFuture ? 'Uses value at forecast date t+h' : 'Uses value at origin date t') + '">📅</span>' : '';
-            var toggle = showToggle
-              ? ' onclick="(function(){var s=window._mlFutureSafe;if(s.has(\'' + name + '\')){s.delete(\'' + name + '\')}else{s.add(\'' + name + '\')};window._mlRenderFeatSummary&&window._mlRenderFeatSummary()})()"'
-              : '';
-            return '<span class="' + cls + '" title="' + name + '"' + toggle + '>' + name + typeBadge(col) + icon + '</span>';
-          }).join('');
-
-          var autoTags = '';
-          if (horizon > 1) {
-            autoTags += '<span class="ml-feat-tag auto-add" title="Integer 1…N, added during horizon expansion">horizon<span class="ml-type-badge t-int">int</span></span>';
-          }
-
-          var numDs = features.filter(function(n) { return colMap[n] && colMap[n].numeric; }).length;
-          var catDs = features.length - numDs;
-          var totalInModel = features.length + (horizon > 1 ? 1 : 0);
-          var titleHtml = '<div class="ml-feat-summary-title">Features entering the model: <strong>' + totalInModel + '</strong>'
-            + (catDs > 0 ? ' &nbsp;<span style="font-size:10px;font-weight:400;color:var(--textMuted)">(' + catDs + ' categorical → label-encoded)</span>' : '')
-            + '</div>';
-
-          var dsSection = '<div class="ml-feat-section"><div class="ml-feat-section-lbl">From dataset (' + features.length + ')</div><div class="ml-feat-tags">' + datasetTags + '</div></div>';
-          var autoSection = autoTags ? '<div class="ml-feat-section"><div class="ml-feat-section-lbl">Auto-added</div><div class="ml-feat-tags">' + autoTags + '</div></div>' : '';
-
-          var hintHtml = showToggle
-            ? '<p class="ml-feat-future-hint" style="margin-top:6px">Click a feature above to toggle <span style="color:#3cd28c">📅</span> — feature value will come from <strong>forecast date t+h</strong> instead of origin date t (safe for promo flags, calendar marks, etc.).</p>'
-            : '';
-
-          featSummary.innerHTML = titleHtml + dsSection + autoSection + hintHtml;
-        }
-
-        window._mlFutureSafe = futureSafeFeatures;
-        window._mlRenderFeatSummary = renderFeatureSummary;
-
-        function renderModelCards() {
-          if (!mlRegistry) return;
-          modelCardsEl.innerHTML = mlRegistry.models.map(function(m) {
-            var avail = m.available !== false;
-            return '<div class="ml-model-card ' + (!avail ? 'unavailable' : '') + '" data-model="' + m.id + '">' +
-              (!avail ? '<span class="ml-unavail-badge">not installed</span>' : '') +
-              '<div class="ml-model-card-name">' + m.name + '</div>' +
-              '<div class="ml-model-card-desc">' + m.desc + '</div>' +
-              '</div>';
-          }).join('');
-          modelCardsEl.querySelectorAll('.ml-model-card:not(.unavailable)').forEach(function(card) {
-            card.addEventListener('click', function() {
-              modelCardsEl.querySelectorAll('.ml-model-card').forEach(function(c) { c.classList.remove('selected'); });
-              card.classList.add('selected');
-              selectedModel = card.dataset.model;
-              renderParams();
-              renderFeatureSummary();
-            });
-          });
-        }
-
-        function renderParams() {
-          if (!mlRegistry || !selectedModel) { paramsArea.style.display = 'none'; return; }
-          var model = mlRegistry.models.find(function(m) { return m.id === selectedModel; });
-          if (!model || !model.params.length) { paramsArea.style.display = 'none'; return; }
-          paramsArea.style.display = '';
-          paramsArea.innerHTML = '<div class="ml-params-grid">' + model.params.map(function(p) {
-            if (p.type === 'bool') {
-              return '<div class="ml-param"><label>' + p.label + '</label><input type="checkbox" data-param="' + p.name + '" ' + (p.default ? 'checked' : '') + '></div>';
-            } else if (p.type === 'int') {
-              return '<div class="ml-param"><label>' + p.label + '</label><input type="number" data-param="' + p.name + '" value="' + p.default + '" min="' + (p.min != null ? p.min : '') + '" max="' + (p.max != null ? p.max : '') + '" step="1"></div>';
-            } else {
-              return '<div class="ml-param"><label>' + p.label + '</label><input type="number" data-param="' + p.name + '" value="' + p.default + '" min="' + (p.min != null ? p.min : '') + '" max="' + (p.max != null ? p.max : '') + '" step="' + (p.step || 0.01) + '"></div>';
-            }
-          }).join('') + '</div>';
-        }
-
-        function renderLossMetrics() {
-          if (!mlRegistry) return;
-          lossSel.innerHTML = mlRegistry.losses.map(function(l) {
-            return '<option value="' + l.id + '">' + l.name + '</option>';
-          }).join('');
-          metricsChecksEl.innerHTML = mlRegistry.metrics.map(function(m) {
-            var checked = ['mse', 'mae', 'r2'].indexOf(m.id) !== -1;
-            return '<label><input type="checkbox" value="' + m.id + '" ' + (checked ? 'checked' : '') + '> ' + m.name + '</label>';
-          }).join('');
-        }
-
-        function collectParams() {
-          var params = {};
-          paramsArea.querySelectorAll('[data-param]').forEach(function(el) {
-            var name = el.dataset.param;
-            if (el.type === 'checkbox') params[name] = el.checked;
-            else if (el.type === 'number') params[name] = parseFloat(el.value);
-            else params[name] = el.value;
-          });
-          return params;
-        }
-
-        function getSelectedMetrics() {
-          var out = [];
-          metricsChecksEl.querySelectorAll('input:checked').forEach(function(cb) { out.push(cb.value); });
-          return out;
-        }
-
-        /* ——— Train button: generate to memory + start training + navigate to Runs ——— */
+        // ——— Train button ———
         trainBtn.addEventListener('click', function() {
           mlErrorEl.textContent = '';
-          if (!targetSel.value) { mlErrorEl.textContent = 'Select a target column'; return; }
+          var target = getDsTarget();
+          if (!target) { mlErrorEl.textContent = 'Select a target column'; return; }
           if (!selectedModel) { mlErrorEl.textContent = 'Select a model'; return; }
-          var metrics = getSelectedMetrics();
-          if (metrics.length === 0) { mlErrorEl.textContent = 'Select at least one metric'; return; }
+          if (selectedMetrics.size === 0) { mlErrorEl.textContent = 'Select at least one metric'; return; }
+          if (!selectedLoss) { mlErrorEl.textContent = 'Set a loss function (click metric twice to make it yellow)'; return; }
 
           trainBtn.disabled = true;
           trainStatus.textContent = 'Generating dataset…';
           trainStatus.className = 'ml-train-status running';
 
-          // Step 1: generate & load to memory
           window._quickGenToMemory()
             .then(function(genData) {
               trainStatus.textContent = 'Starting training…';
-              // Refresh datasets to get the one we just generated
               return fetchMlDatasets().then(function() {
                 currentDs = mlDatasets.find(function(d) { return d.name === genData.name; }) || mlDatasets[0] || null;
-                if (!currentDs) throw new Error('Dataset not found in memory after generation');
-                refreshMlColumns();
+                if (!currentDs) throw new Error('Dataset not found after generation');
 
-                var autoFeatures = getAutoFeatures();
-                if (autoFeatures.length === 0 && selectedModel !== 'moving_average') {
-                  throw new Error('No feature columns available');
-                }
+                var features = getDsFeatures();
+                if (features.length === 0 && selectedModel !== 'moving_average') throw new Error('No feature columns available');
 
-                var forecastHorizon = horizonInput ? (parseInt(horizonInput.value, 10) || 1) : 1;
-                var futureFeatArr = forecastHorizon > 1
-                  ? [...futureSafeFeatures].filter(function(f) { return autoFeatures.includes(f); })
-                  : [];
-                var calChecks = document.getElementById('dsCalChecks');
-                var calFeatures = calChecks
-                  ? [...calChecks.querySelectorAll('input:checked')].map(function(cb) { return cb.value; }) : [];
+                var horizon = getDsHorizon();
+                var futureFeatArr = horizon > 1 ? features.filter(f => { var tv = dsTimeAvail[f] || 't'; return tv === 'th' || tv === 'both'; }) : [];
+                var calFeatures = CALENDAR_TEMPLATES.filter(t => isColActive(t.name)).map(t => t.name);
+
                 return fetch('/api/models/train', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
@@ -5633,11 +5481,11 @@
                     dataset: currentDs.name,
                     model_type: selectedModel,
                     params: collectParams(),
-                    target: targetSel.value,
-                    features: autoFeatures,
-                    loss: lossSel.value,
-                    metrics: metrics,
-                    forecast_horizon: forecastHorizon,
+                    target: target,
+                    features: features,
+                    loss: selectedLoss || 'mse',
+                    metrics: [...selectedMetrics],
+                    forecast_horizon: horizon,
                     future_features: futureFeatArr,
                     calendar_features: calFeatures,
                   }),
@@ -5650,7 +5498,6 @@
               trainBtn.disabled = false;
               trainStatus.textContent = 'Training started! Switching to Runs…';
               trainStatus.className = 'ml-train-status done';
-              // Navigate to Runs tab and auto-select this run
               window._lastStartedRunId = data.run_id;
               var runsBtn = document.querySelector('.menu-item[data-screen="runs"]');
               if (runsBtn) runsBtn.click();
@@ -5663,33 +5510,66 @@
             });
         });
 
-        /* ——— Training tab activation ——— */
-        var origOnActivated = onActivated;
-        onActivated = function() {
-          origOnActivated();
+        // ——— ML fetch helpers ———
+        async function fetchMlRegistry() {
+          var r = await fetch('/api/models/registry');
+          mlRegistry = await r.json();
+        }
+        async function fetchMlDatasets() {
+          var r = await fetch('/api/models/datasets');
+          var d = await r.json();
+          mlDatasets = d.datasets || [];
+        }
+
+        // ——— Tab activation ———
+        function onActivated() {
+          errorEl.textContent = '';
+          trainStatus.textContent = '';
+          const state = getDatasetState();
+
+          fetch(API_BASE + '/api/dataset/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state, max_rows: 1 }),
+          })
+            .then(r => r.json())
+            .then(data => {
+              if (data.error) { errorEl.textContent = data.error; return; }
+              dates = data.dates || [];
+              columns = data.columns || [];
+              previewRows = data.preview_rows || [];
+              previewColumns = data.preview_columns || [];
+
+              // Defaults: all dataset columns as features
+              if (Object.keys(colRoles).length === 0) {
+                columns.forEach(c => { selectedCols.add(c.name); colRoles[c.name] = 'feature'; });
+              }
+              columns.forEach(c => {
+                if (!columnConfig[c.name]) columnConfig[c.name] = { dtype: c.dtype, fillna: 'none', encoder: 'none' };
+              });
+
+              initSplitDefaults();
+              updateTimeline();
+              renderColumnConfig();
+              refreshMemory();
+              if (memTimer) clearInterval(memTimer);
+              memTimer = setInterval(refreshMemory, 10000);
+            })
+            .catch(e => { errorEl.textContent = 'Failed to load dataset info: ' + e.message; });
+
+          // ML registry + datasets
           mlErrorEl.textContent = '';
           Promise.all([fetchMlRegistry(), fetchMlDatasets()])
             .then(function() {
-              if (currentDs) {
-                var updated = mlDatasets.find(function(d) { return d.name === currentDs.name; });
-                if (updated) {
-                  currentDs = updated;
-                  var validFeats = new Set(getAutoFeatures());
-                  [...futureSafeFeatures].forEach(function(f) {
-                    if (!validFeats.has(f)) futureSafeFeatures.delete(f);
-                  });
-                }
-              } else if (mlDatasets.length > 0) {
-                currentDs = mlDatasets[0];
-              }
-              refreshMlColumns();
+              if (!currentDs && mlDatasets.length > 0) currentDs = mlDatasets[0];
               renderModelCards();
-              renderLossMetrics();
+              renderMetricCards();
+              renderLossOptions();
             })
             .catch(function(e) {
               mlErrorEl.textContent = 'Failed to load ML config: ' + e.message;
             });
-        };
+        }
 
         window.__factorConstructorTraining = { onActivated: onActivated };
       })();

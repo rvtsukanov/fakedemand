@@ -767,18 +767,10 @@ def export_preview(state: Dict, max_preview_rows: int = 5) -> Dict[str, Any]:
         stats["error"] = err
         stats["preview_rows"] = []
         return stats
-    # Limit preview: first max_preview_rows objects, 3 date points per object
+    # Limit preview: first max_preview_rows objects, all date points per object
     if len(df) > 0:
         preview_ids = df["id"].unique()[:max_preview_rows]
-        parts = []
-        for rid in preview_ids:
-            part = df[df["id"] == rid]
-            n_show = min(3, len(part))
-            if n_show < len(part):
-                step = max(1, len(part) // n_show)
-                part = part.iloc[::step].head(n_show)
-            parts.append(part)
-        preview_df = pd.concat(parts, ignore_index=True) if parts else df.head(0)
+        preview_df = df[df["id"].isin(preview_ids)]
     else:
         preview_df = df
     stats["preview_rows"] = preview_df.to_dict(orient="records") if not preview_df.empty else []
@@ -1291,6 +1283,8 @@ def api_dataset_preview():
     data = request.get_json() or {}
     state = data.get("state") or data
     derived = data.get("derived_columns", [])
+    calendar_features = data.get("calendar_features", [])
+    column_config = data.get("column_config", {})
     max_rows = min(int(data.get("max_rows", 10)), 50)
     derived_errors: List[str] = []
     try:
@@ -1298,31 +1292,75 @@ def api_dataset_preview():
         rows = result.get("preview_rows", [])
         cols = list(result.get("preview_columns", []))
 
-        if derived and rows:
+        if rows:
             df_preview = pd.DataFrame(rows)
-            ns = _eval_lambda_ns()
-            for dc in derived:
-                name = dc.get("name", "")
-                expr = dc.get("expression", "")
-                if not name or not expr:
+
+            # Ensure date column is datetime for calendar/derived expressions
+            if "date" in df_preview.columns:
+                df_preview["date"] = pd.to_datetime(df_preview["date"], errors="coerce")
+
+            # Apply calendar features
+            if calendar_features and "date" in df_preview.columns:
+                df_preview = _add_calendar_features(df_preview, calendar_features)
+                for cf in calendar_features:
+                    if cf in df_preview.columns and cf not in cols:
+                        cols.append(cf)
+
+            # Apply derived columns
+            if derived:
+                ns = _eval_lambda_ns()
+                for dc in derived:
+                    name = dc.get("name", "")
+                    expr = dc.get("expression", "")
+                    if not name or not expr:
+                        continue
+                    try:
+                        fn = eval(f"lambda df: {expr}", ns)  # noqa: S307
+                    except SyntaxError as e:
+                        msg = f"Column '{name}': syntax error — {e}"
+                        print(f"[dataset/preview] {msg}", file=sys.stderr)
+                        derived_errors.append(msg)
+                        df_preview[name] = "SYNTAX_ERR"
+                        continue
+                    try:
+                        df_preview[name] = fn(df_preview)
+                    except Exception as e:
+                        msg = f"Column '{name}': {type(e).__name__} — {e}"
+                        print(f"[dataset/preview] {msg}", file=sys.stderr)
+                        derived_errors.append(msg)
+                        df_preview[name] = None
+                    if name not in cols:
+                        cols.append(name)
+
+            # Apply column config (fillna, dtype, encoder)
+            for col, cfg in column_config.items():
+                if col not in df_preview.columns:
                     continue
-                try:
-                    fn = eval(f"lambda df: {expr}", ns)  # noqa: S307
-                except SyntaxError as e:
-                    msg = f"Column '{name}': syntax error — {e}"
-                    print(f"[dataset/preview] {msg}", file=sys.stderr)
-                    derived_errors.append(msg)
-                    df_preview[name] = "SYNTAX_ERR"
-                    continue
-                try:
-                    df_preview[name] = fn(df_preview)
-                except Exception as e:
-                    msg = f"Column '{name}': {type(e).__name__} — {e}"
-                    print(f"[dataset/preview] {msg}", file=sys.stderr)
-                    derived_errors.append(msg)
-                    df_preview[name] = None
-                if name not in cols:
-                    cols.append(name)
+                fill = cfg.get("fillna", "none")
+                if fill == "mean" and pd.api.types.is_numeric_dtype(df_preview[col]):
+                    df_preview[col] = df_preview[col].fillna(df_preview[col].mean())
+                elif fill == "median" and pd.api.types.is_numeric_dtype(df_preview[col]):
+                    df_preview[col] = df_preview[col].fillna(df_preview[col].median())
+                elif fill == "zero":
+                    df_preview[col] = df_preview[col].fillna(0)
+                elif fill == "ffill":
+                    df_preview[col] = df_preview[col].ffill()
+                cast = cfg.get("dtype")
+                if cast == "int":
+                    df_preview[col] = pd.to_numeric(df_preview[col], errors="coerce").fillna(0).astype(int)
+                elif cast == "float":
+                    df_preview[col] = pd.to_numeric(df_preview[col], errors="coerce")
+                elif cast == "str":
+                    df_preview[col] = df_preview[col].astype(str)
+                encoder = cfg.get("encoder")
+                if encoder == "label":
+                    df_preview[col] = df_preview[col].astype("category").cat.codes
+                elif encoder == "onehot":
+                    dummies = pd.get_dummies(df_preview[col], prefix=col)
+                    df_preview = df_preview.drop(columns=[col])
+                    df_preview = pd.concat([df_preview, dummies], axis=1)
+                    cols = [c for c in cols if c != col] + list(dummies.columns)
+
             rows = df_preview.to_dict(orient="records")
 
         resp = {
@@ -1358,6 +1396,10 @@ def api_dataset_generate():
         df, err = export_full_data(state)
         if err or df is None:
             return jsonify({"error": err or "Failed to generate data"}), 400
+
+        # Ensure date column is datetime for calendar/derived expressions
+        if "date" in df.columns:
+            df["date"] = pd.to_datetime(df["date"], errors="coerce")
 
         # Add calendar/online features derived from date
         if calendar_features and "date" in df.columns:
@@ -1561,6 +1603,37 @@ def _next_run_id() -> str:
     return f"run_{_run_counter:04d}"
 
 
+def _compute_ml_metrics(y_true: np.ndarray, y_pred: np.ndarray, metric_ids: list) -> Dict[str, float]:
+    """Compute requested metrics given true and predicted values."""
+    results: Dict[str, float] = {}
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    mask = np.isfinite(y_true) & np.isfinite(y_pred)
+    yt, yp = y_true[mask], y_pred[mask]
+    if len(yt) == 0:
+        return {m: float("nan") for m in metric_ids}
+    for m in metric_ids:
+        if m == "mse":
+            results[m] = float(np.mean((yt - yp) ** 2))
+        elif m == "rmse":
+            results[m] = float(np.sqrt(np.mean((yt - yp) ** 2)))
+        elif m == "mae":
+            results[m] = float(np.mean(np.abs(yt - yp)))
+        elif m == "r2":
+            ss_res = np.sum((yt - yp) ** 2)
+            ss_tot = np.sum((yt - np.mean(yt)) ** 2)
+            results[m] = float(1 - ss_res / ss_tot) if ss_tot > 0 else 0.0
+        elif m == "mape":
+            nonzero = np.abs(yt) > 1e-10
+            if nonzero.any():
+                results[m] = float(100 * np.mean(np.abs((yt[nonzero] - yp[nonzero]) / yt[nonzero])))
+            else:
+                results[m] = float("nan")
+        else:
+            results[m] = float("nan")
+    return results
+
+
 def _train_worker(run_id: str) -> None:
     run = _model_runs[run_id]
     try:
@@ -1570,6 +1643,8 @@ def _train_worker(run_id: str) -> None:
         features = run["features"]
         loss = run["loss"]
         all_metrics = list(set(run["metrics_requested"]) | {loss})
+        model_type = run["model_type"]
+        params = run.get("params", {})
 
         _run_log(run_id, f"Starting {model_type} training: {len(df_train)} train rows, {len(df_val)} val rows")
         _run_log(run_id, f"Target: {target}, Features: {len(features)}, Loss: {loss}")
@@ -1724,11 +1799,11 @@ def api_models_registry():
     ]
     losses = [{"id": "mse", "name": "MSE"}, {"id": "rmse", "name": "RMSE"}, {"id": "mae", "name": "MAE"}]
     metrics = [
-        {"id": "mse", "name": "MSE"},
-        {"id": "rmse", "name": "RMSE"},
-        {"id": "mae", "name": "MAE"},
-        {"id": "r2", "name": "R²"},
-        {"id": "mape", "name": "MAPE"},
+        {"id": "mse", "name": "MSE", "formula": "1/n · Σ(yᵢ − ŷᵢ)²"},
+        {"id": "rmse", "name": "RMSE", "formula": "√(1/n · Σ(yᵢ − ŷᵢ)²)"},
+        {"id": "mae", "name": "MAE", "formula": "1/n · Σ|yᵢ − ŷᵢ|"},
+        {"id": "r2", "name": "R²", "formula": "1 − Σ(yᵢ − ŷᵢ)² / Σ(yᵢ − ȳ)²"},
+        {"id": "mape", "name": "MAPE", "formula": "100/n · Σ|yᵢ − ŷᵢ| / |yᵢ|"},
     ]
     return jsonify({"models": models, "losses": losses, "metrics": metrics})
 
@@ -1811,6 +1886,10 @@ def api_models_train():
         return jsonify({"error": "Target column required"}), 400
 
     df = _dataset_store[ds_name].copy()
+
+    # Ensure date column is datetime
+    if "date" in df.columns:
+        df["date"] = pd.to_datetime(df["date"], errors="coerce")
 
     # Add calendar features
     if calendar_features:
